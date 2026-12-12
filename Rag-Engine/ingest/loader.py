@@ -1,6 +1,6 @@
 import pymupdf
 from pathlib import Path
-from cleaner import clean_text
+from ingest.cleaner import clean_text
 
 def load_file(path):
     path = Path(path)

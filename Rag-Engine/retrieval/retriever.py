@@ -1,5 +1,5 @@
 from ingest.embedder import generate_query_embeddings
-from DataBase.vector_store import similarity_search
+from retrieval.vector_search import similarity_search
 
 def retrieve(query, top_k = 5):
 

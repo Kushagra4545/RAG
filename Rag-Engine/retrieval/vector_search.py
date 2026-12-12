@@ -6,7 +6,7 @@ from psycopg.rows import dict_row
 def similarity_search(query_embedding, top_k = 5):
 
     with get_connection() as conn:
-        with conn.cursor() as cur:
+        with conn.cursor(row_factory=dict_row) as cur: #row_factory=dict_row this converts the result into Dictionary datatype
 
             cur.execute(
                 """

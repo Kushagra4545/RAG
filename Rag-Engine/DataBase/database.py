@@ -33,6 +33,3 @@ def initialize_database():
             cur.execute(schema)
 
     print("Database Initialized Successfully !!")
-
-if __name__ == "__main__":
-    initialize_database()

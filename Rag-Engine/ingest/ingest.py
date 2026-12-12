@@ -7,9 +7,11 @@ from ingest.loader import load_file
 from pathlib import Path
 
 def ingest_document(pdf_path):
+    pdf_name = Path(pdf_path).name
+
     extracted_text = load_file(pdf_path)
 
-    chunks = chunk_pages(extracted_text)
+    chunks = chunk_pages(extracted_text, pdf_name)
 
     texts = [chunk["text"] for chunk in chunks]
 
