@@ -1,0 +1,131 @@
+DOC
+__pycache__
+.venv
+
+# =====================================================
+# Python
+# =====================================================
+.venv/
+venv/
+env/
+ENV/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+*.egg
+build/
+dist/
+.eggs/
+pip-wheel-metadata/
+
+# Test, lint, type-check caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+.tox/
+.hypothesis/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# =====================================================
+# Secrets (NEVER commit these)
+# =====================================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+credentials.json
+
+# =====================================================
+# Database / Docker data
+# =====================================================
+postgres_data/
+pgdata/
+*.sql.gz
+*.dump
+*.sqlite
+*.sqlite3
+*.db
+docker-compose.override.yml
+
+# =====================================================
+# RAG data, embeddings, caches, models
+# =====================================================
+data/raw/
+data/processed/
+data/uploads/
+*.npy
+*.npz
+*.pkl
+*.pickle
+*.parquet
+vectors/
+embeddings/
+llm_cache/
+.cache/
+cache/
+models/
+*.bin
+*.pt
+*.pth
+*.onnx
+*.safetensors
+*.gguf
+huggingface/
+
+# =====================================================
+# Eval outputs (raw runs are scratch; reports/ is kept)
+# =====================================================
+eval/runs/
+eval/tmp/
+eval/cache/
+# eval/reports/ is intentionally NOT ignored (commit final results)
+
+# =====================================================
+# Logs
+# =====================================================
+*.log
+logs/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =====================================================
+# Node / React (web/)
+# =====================================================
+node_modules/
+web/dist/
+web/build/
+dist-ssr/
+.vite/
+.next/
+.parcel-cache/
+.eslintcache
+*.tsbuildinfo
+
+# =====================================================
+# Editors / IDEs
+# =====================================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# =====================================================
+# OS files
+# =====================================================
+.DS_Store
+Thumbs.db
+desktop.ini
+ehthumbs.db
+$RECYCLE.BIN/
