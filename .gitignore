@@ -39,10 +39,26 @@ htmlcov/
 .env
 .env.*
 !.env.example
+*.env
+.envrc
+.pgpass
+pgpass.conf
+docker-compose.yml
 *.pem
 *.key
+*.p12
+*.pfx
+*.ppk
+id_rsa
+id_ed25519
+.ssh/
+.aws/
 secrets/
-credentials.json
+secrets.json
+secrets.toml
+credentials*.json
+client_secret*.json
+service-account*.json
 
 # =====================================================
 # Database / Docker data
