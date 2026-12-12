@@ -1,0 +1,22 @@
+from DataBase.vector_store import store_documents
+
+from ingest.chunker import chunk_pages
+from ingest.embedder import generate_embedding
+from ingest.loader import load_file
+
+def ingest_document(pdf_path):
+    extracted_text = load_file(pdf_path)
+
+    chunks = chunk_pages(extracted_text)
+
+    texts = [chunk["text"] for chunk in chunks]
+
+    embeddings = generate_embedding(texts)
+
+    document_id = store_documents(
+        file_name = Path(pdf_path).name,
+        chunks = chunks,
+        embeddings= embeddings
+    )
+
+    return document_id
