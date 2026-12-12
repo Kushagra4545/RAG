@@ -4,6 +4,8 @@ from ingest.chunker import chunk_pages
 from ingest.embedder import generate_embedding
 from ingest.loader import load_file
 
+from pathlib import Path
+
 def ingest_document(pdf_path):
     extracted_text = load_file(pdf_path)
 
