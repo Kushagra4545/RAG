@@ -62,7 +62,7 @@ def delete_document(document_id):
                 DELETE FROM documents
                 WHERE id = %s
                 """,
-                (document_id)
+                (document_id,)
             )
 
             return cur.rowcount > 0

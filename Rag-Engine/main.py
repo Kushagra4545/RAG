@@ -5,6 +5,7 @@ from DataBase.vector_store import delete_document
 
 from ingest.ingest import ingest_document
 from retrieval.retriever import retrieve
+from rag import rag
 
 BASE_DIR = Path(__file__).resolve().parent
 DOC_DIR = BASE_DIR / "DOC"
@@ -52,15 +53,17 @@ def main():
                     print("Question Cannot be empty: ")
                     continue
 
-                results = retrieve(query, top_k = 5)
+                results = rag(query, top_k = 5)
 
-                if not results: 
+                print("\n Answer: ", results["answer"])
+
+                if not results["sources"]: 
                     print("No chunks Found")
                     continue
 
                 print("\n Retrieved Chunks: ")
 
-                for rank, result in enumerate(results, start=1):
+                for rank, result in enumerate(results["sources"], start=1):
 
                     print("\nRank:", rank)
                     print("Chunk ID:", result["chunk_id"])
