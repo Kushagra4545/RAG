@@ -1,4 +1,5 @@
 import numpy as np
+import hashlib
 
 from DataBase.database import get_connection
 
@@ -66,4 +67,32 @@ def delete_document(document_id):
             )
 
             return cur.rowcount > 0
+
+def calculate_file_hash(pdf_path):
+
+    sha256 = hashlib.sha256()
+
+    with open(pdf_path, "rb") as file:
+
+        for block in iter(lambda: file.read(65536), "b"):
+            sha256.update(block)
+
+    return sha256.hexdigest()
+
+def document_exists(file_hash):
+
+    with get_connection() as conn:
+        with conn.cursor() as cur:
+
+            cur.execute(
+                """
+                SELECT EXISTS (
+                    SELECT 1 FROM documents
+                    WHERE file_hash = %s
+                )
+                """,
+                (file_hash,)
+            )
+
+            return cur.fetchone()[0]
 
