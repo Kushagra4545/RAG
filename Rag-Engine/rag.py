@@ -3,9 +3,13 @@ from generation.context_builder import build_context
 from generation.prompt import build_prompt
 from generation.generator import generate_answer
 
-def rag(query, top_k= 5):
+def rag(query, top_k= 5, strategy= "hybrid"):
     #retrieve top k chunks 
-    chunks = retrieve(query, top_k)
+    chunks = retrieve(
+        query, 
+        top_k, 
+        strategy= strategy
+    )
 
     if not chunks:
         return {

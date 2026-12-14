@@ -1,13 +1,76 @@
 from ingest.embedder import generate_query_embeddings
 from retrieval.vector_search import similarity_search
+from retrieval.bm25_search import BM25Retriever
+from retrieval.hybrid_search import hybrid_search
 
-def retrieve(query, top_k = 5):
+_bm25 = None
 
-    query_embedding = generate_query_embeddings(query)
+def get_bm25():
 
-    results = similarity_search(
-        query_embedding,
-        top_k= 5
-    )
+    global _bm25
 
-    return results
+    if _bm25 is None:
+        _bm25 = BM25Retriever()
+
+    return _bm25
+
+def refresh_bm25():
+
+    global _bm25
+
+    _bm25 = None
+
+
+def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60):
+
+    if top_k <= 0 or candidate_k <= 0:
+        raise ValueError("Retrieval limits must be positive!!!")
+
+    if not query.strip():
+        return []
+
+    #for vector search
+    if strategy == "vector":
+
+        query_embedding = generate_query_embeddings(query)
+        
+        results = similarity_search(
+            query_embedding,
+            top_k= top_k     
+        )
+    
+        return results
+
+    elif strategy == "bm25":
+
+        return get_bm25().search(
+            query,
+            top_k
+        )
+
+    elif strategy == "hybrid":
+
+        candidate_k = max(candidate_k, top_k)
+
+        query_embedding = generate_query_embeddings(query)
+
+        vector_results = similarity_search(
+            query_embedding,
+            candidate_k
+        )
+
+        bm25_results = get_bm25.search(
+            query, 
+            candidate_k
+        )
+
+        return hybrid_search(
+            vector_results,
+            bm25_results,
+            top_k= top_k,
+            rrf_k= rrf_k
+        )
+    else:
+        raise ValueError(
+            f"Invalid retrieval strategy !!"
+        )

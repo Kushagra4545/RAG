@@ -1,5 +1,6 @@
 import numpy as np
 import hashlib
+from psycopg.rows import dict_row
 
 from DataBase.database import get_connection
 
@@ -74,7 +75,7 @@ def calculate_file_hash(pdf_path):
 
     with open(pdf_path, "rb") as file:
 
-        for block in iter(lambda: file.read(65536), "b"):
+        for block in iter(lambda: file.read(65536), b""):
             sha256.update(block)
 
     return sha256.hexdigest()
@@ -96,3 +97,27 @@ def document_exists(file_hash):
 
             return cur.fetchone()[0]
 
+
+#needed for BM25 algo but we do not need Embeddings
+def get_all_chunks():
+
+    with get_connection() as conn:
+        with conn.cursor(row_factory=dict_row) as cur:
+
+            cur.execute(
+                """
+                SELECT
+                    c.id AS chunk_id,
+                    c.document_id,
+                    d.file_name AS file_name,
+                    c.content,
+                    c.page_number
+                FROM chunks AS c
+                JOIN documents as d
+                ON d.id = c.document_id
+                ORDER BY c.id
+                """
+            )
+
+            return cur.fetchall()
+        
