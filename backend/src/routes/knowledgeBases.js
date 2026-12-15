@@ -1,6 +1,7 @@
 import { Router } from 'express'
 import { randomUUID } from 'node:crypto'
 import { db } from '../database.js'
+import { requireOwnedBase } from '../middleware/session.js'
 import { loadChatHistory } from '../services/chatHistory.js'
 import { documentRoutes } from './documents.js'
 import { answerQuestion } from './questions.js'
@@ -30,11 +31,7 @@ knowledgeBaseRoutes.post('/', function createKnowledgeBase(req, res) {
 })
 
 // Every route below must check ownership before accessing documents or chats.
-knowledgeBaseRoutes.use('/:id', function requireOwnedBase(req, res, next) {
-  req.base = db.prepare('SELECT id,name FROM bases WHERE id=? AND email=?').get(req.params.id, req.email)
-  if (!req.base) return res.status(404).json({ error: 'Knowledge base unavailable.' })
-  next()
-})
+knowledgeBaseRoutes.use('/:id', requireOwnedBase)
 
 knowledgeBaseRoutes.get('/:id', function getWorkspace(req, res) {
   res.json({ ...req.base, turns: loadChatHistory(req.base.id) })

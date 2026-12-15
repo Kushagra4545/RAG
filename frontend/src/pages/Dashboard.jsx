@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, BookOpen, Files, Layers, MessageCircle, MessagesSquare, Plus } from 'lucide-react'
+import { ArrowRight, BookOpen, Files, Layers, MessageCircle, MessagesSquare, Plus, Trash2 } from 'lucide-react'
+import { DeleteConfirmation } from '../components/DeleteConfirmation'
 import { requestApi } from '../services/api'
 
 export function Dashboard({ email }) {
   const [bases, setBases] = useState([])
+  const [baseToDelete, setBaseToDelete] = useState(null)
   const [error, setError] = useState('')
   const [name, setName] = useState('')
 
@@ -17,6 +19,11 @@ export function Dashboard({ email }) {
       const base = await requestApi('/bases', 'POST', { name })
       location.hash = 'base/' + base.id
     } catch (err) { setError(err.message) }
+  }
+
+  function handleBaseDeleted() {
+    setBases(bases.filter(base => base.id !== baseToDelete.id))
+    setBaseToDelete(null)
   }
 
   const recentBase = bases[0]
@@ -36,16 +43,29 @@ export function Dashboard({ email }) {
       <button disabled={!name.trim()} className="primary"><Plus size={18}/>Create</button>
     </form>
     {error && <p role="alert">{error}</p>}
-    {bases.map(base => <a key={base.id} href={'#base/' + base.id} className="panel flex items-center p-5 gap-4 mb-3">
-      <BookOpen/>
-      <div>
-        <h3>{base.name}</h3>
-        <p className="muted text-sm">
-          {base.documents} {base.documents === 1 ? 'document' : 'documents'} · {base.chats} {base.chats === 1 ? 'chat' : 'chats'}
-        </p>
-      </div>
-      <span className="ml-auto flex gap-2">Open <ArrowRight size={20}/></span>
-    </a>)}
+    {bases.map(base => <div key={base.id} className="panel flex items-center mb-3 pr-3">
+      <a href={'#base/' + base.id} className="flex flex-1 min-w-0 items-center p-4 gap-3">
+        <BookOpen/>
+        <div className="min-w-0">
+          <h3>{base.name}</h3>
+          <p className="muted text-sm">
+            {base.documents} {base.documents === 1 ? 'document' : 'documents'} · {base.chats} {base.chats === 1 ? 'chat' : 'chats'}
+          </p>
+        </div>
+        <span className="ml-auto flex gap-2 shrink-0">Open <ArrowRight size={20}/></span>
+      </a>
+      <button className="muted p-3" title="Delete knowledge base"
+        aria-label={'Delete knowledge base ' + base.name} onClick={() => setBaseToDelete(base)}>
+        <Trash2 size={18}/>
+      </button>
+    </div>)}
+    {baseToDelete && <DeleteConfirmation email={email}
+      onCancel={() => setBaseToDelete(null)} onDeleted={handleBaseDeleted}
+      action={{
+        path: '/account/bases/' + baseToDelete.id,
+        title: 'Delete knowledge base',
+        description: 'This will permanently delete “' + baseToDelete.name + '” and all its documents and chats.',
+      }}/>}
   </main>
 }
 

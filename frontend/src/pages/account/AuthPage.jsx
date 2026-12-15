@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { BookOpen } from 'lucide-react'
-import googleLogo from '../google-logo.png'
-import { requestApi } from '../services/api'
+import googleLogo from '../../google-logo.png'
+import { requestApi } from '../../services/api'
 
 const loginErrors = {
   'login/google-failed': 'Google sign-in was cancelled or failed. Please try again.',
@@ -9,7 +9,7 @@ const loginErrors = {
   'login/email-in-use': 'An account already uses this email. Sign in with your password or choose another Google account.',
 }
 
-export function Account({ route, googleEnabled, onSignIn }) {
+export function AuthPage({ route, googleEnabled, onSignIn }) {
   const signup = route === 'signup'
   const [error, setError] = useState(Object.hasOwn(loginErrors, route) ? loginErrors[route] : '')
   const [busy, setBusy] = useState(false)

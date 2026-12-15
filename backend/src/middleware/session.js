@@ -25,3 +25,9 @@ export function requireSession(req, res, next) {
   if (!req.email) return res.status(401).json({ error: 'Please sign in again.' })
   next()
 }
+
+export function requireOwnedBase(req, res, next) {
+  req.base = db.prepare('SELECT id,name FROM bases WHERE id=? AND email=?').get(req.params.id, req.email)
+  if (!req.base) return res.status(404).json({ error: 'Knowledge base unavailable.' })
+  next()
+}

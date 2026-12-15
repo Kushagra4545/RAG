@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { Header } from './components/Header'
 import { useHashRoute } from './hooks/useHashRoute'
-import { Account } from './pages/Account'
+import { AuthPage } from './pages/account/AuthPage'
+import { AccountSettings } from './pages/account/AccountSettings'
 import { Benchmark } from './pages/Benchmark'
 import { Dashboard } from './pages/Dashboard'
 import { Landing } from './pages/landing/Landing'
@@ -9,11 +10,9 @@ import { Workspace } from './pages/workspace/Workspace'
 import { requestApi } from './services/api'
 
 export function App() {
-  const route = useHashRoute()
+  const page = useHashRoute()
   const [session, setSession] = useState(null)
   const [error, setError] = useState('')
-  const isLandingPage = ['', 'how', 'specs'].includes(route)
-  const isBenchmark = route === 'benchmark'
 
   useEffect(() => {
     requestApi('/session').then(setSession).catch(err => {
@@ -28,29 +27,35 @@ export function App() {
     location.hash = 'dashboard'
   }
 
+  function endSession() {
+    setSession({ googleEnabled: session.googleEnabled })
+    setError('')
+    location.hash = ''
+  }
+
   async function signOut() {
     try {
       await requestApi('/logout', 'POST')
-      setSession({ googleEnabled: session.googleEnabled })
-      location.hash = ''
+      endSession()
     } catch (err) {
       setError(err.message)
     }
   }
 
   function renderPage() {
-    if (isLandingPage) return <Landing/>
+    if (page === 'landing') return <Landing/>
     if (!session) return null
     if (!session.email) {
-      return <Account key={route} route={route} googleEnabled={session.googleEnabled} onSignIn={signIn}/>
+      return <AuthPage key={page} route={page} googleEnabled={session.googleEnabled} onSignIn={signIn}/>
     }
-    if (isBenchmark) return <Benchmark/>
-    if (route.startsWith('base/')) return <Workspace key={route} baseId={route.slice(5)}/>
+    if (page === 'benchmark') return <Benchmark/>
+    if (page === 'settings') return <AccountSettings email={session.email} onAccountDeleted={endSession}/>
+    if (page.startsWith('base/')) return <Workspace key={page} baseId={page.slice(5)}/>
     return <Dashboard email={session.email}/>
   }
 
   return <>
-    <Header email={session?.email} isLandingPage={isLandingPage} isBenchmark={isBenchmark} onSignOut={signOut}/>
+    <Header email={session?.email} page={page} onSignOut={signOut}/>
     {error && <p role="alert" className="text-center">{error}</p>}
     {renderPage()}
   </>

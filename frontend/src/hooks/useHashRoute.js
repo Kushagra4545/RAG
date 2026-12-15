@@ -17,5 +17,5 @@ export function useHashRoute() {
     else window.scrollTo(0, 0)
   }, [route])
 
-  return route
+  return ['', 'how', 'specs'].includes(route) ? 'landing' : route
 }

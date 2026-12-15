@@ -14,3 +14,22 @@
   font: 500 14px/20px "Google Sans", "Inter Variable", sans-serif;
 }
 .google-sign-in:hover { color: #1f1f1f; box-shadow: 0 2px 6px #0003; }
+
+.delete-dialog {
+  margin: auto;
+  width: min(92%, 460px);
+  padding: clamp(18px, 4vw, 28px);
+  color: var(--text);
+}
+.delete-dialog::backdrop { background: #0009; }
+.danger-button {
+  flex-shrink: 0;
+  padding: 10px 14px;
+  border: 1px solid #da57576b;
+  border-radius: 10px;
+  color: #ffaaa5;
+  font-size: 14px;
+  font-weight: 550;
+}
+.light .danger-button { color: #ac2525; }
+.danger-button.confirm, .danger-button:enabled:hover { background: #b92b2b; color: white; }

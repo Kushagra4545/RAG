@@ -38,10 +38,12 @@ authRoutes.post('/signup', async function createAccount(req, res) {
 
 authRoutes.post('/login', async function signInWithPassword(req, res) {
   const { email, password } = req.body
-  const user = db.prepare('SELECT salt, hash FROM users WHERE email=?').get(email)
+  const user = db.prepare('SELECT salt FROM users WHERE email=?').get(email)
   // Perform the same hash calculation for unknown and Google-only accounts.
   const hash = await hashPassword(password, user?.salt || randomUUID(), 64)
-  if (!user?.hash || !timingSafeEqual(user.hash, hash)) {
+  // The account could have been deleted while scrypt was running.
+  const current = db.prepare('SELECT hash FROM users WHERE email=?').get(email)
+  if (!current?.hash || !timingSafeEqual(current.hash, hash)) {
     return res.status(401).json({ error: 'Incorrect email or password.' })
   }
   createSession(res, email)
