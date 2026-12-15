@@ -1,57 +1,115 @@
-# RAG Chatbot
+# NoteWise — RAG chatbot
 
-Ask questions about searchable PDFs, scanned PDFs, and UTF-8 text files. The chatbot combines semantic search with BM25 keyword search, reranks the passages, and asks Groq to answer with numbered citations. Each source includes the document name, page number, and passage text.
+Create a knowledge base for a course or project, upload PDFs or text files, and ask questions about them. Open a citation to check the file name, page number, and passage behind an answer.
 
-**Data flow:** PostgreSQL stores documents and embeddings locally. Embedding and reranking run on CPU. Groq receives the question for rewriting and the question plus selected passages for answer generation.
+- **Frontend** — React, Vite, and Tailwind CSS in [frontend](frontend/).
+- **Backend** — Node.js and Express in [backend](backend/). SQLite stores accounts, sessions, knowledge base names, chats, and saved citations in `backend/app.db`.
+- **AI service** — FastAPI in [Rag-Engine](Rag-Engine/). Each web knowledge base has a separate PostgreSQL schema for document data and embeddings. Embedding and reranking run locally on CPU.
 
-## Quick start
+**What leaves your machine?** Groq receives the question for rewriting and the question plus selected passages for answer generation. Follow-ups can include the first 200 characters of each of the previous two questions in the same chat, subject to the 4,000-character question limit.
 
-Use PowerShell from the repository root. You need Python (developed with 3.13), Docker Compose, and a Groq API key. The first run needs internet access to download the embedding and reranking models.
+## Start an existing installation
 
-### 1. Install dependencies and start PostgreSQL
+From the repository root in Windows PowerShell, start Docker Desktop and run the following commands. For a new installation, follow [First-time setup](#first-time-setup) first.
+
+```powershell
+docker compose up -d db
+npm.cmd start --prefix backend
+```
+
+Open [NoteWise at 127.0.0.1:3000](http://127.0.0.1:3000). Keep the terminal open. Express serves the built frontend and starts FastAPI on port 8000 using the project’s `.venv`. **Start only one backend.** Running Uvicorn separately can cause a port conflict. Press **Ctrl+C** to stop the app.
+
+## First-time setup
+
+Use Windows PowerShell from the repository root. You’ll need Node.js 22.19+, Python 3.13, Docker with Compose, and a Groq API key. The first upload or question may take longer while the app downloads and loads the models.
+
+### 1. Install dependencies
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install "psycopg[binary]" pgvector python-dotenv pymupdf numpy sentence-transformers rank-bm25 groq
-docker compose up -d db
-docker compose exec db pg_isready -U rag -d ragdb
+.\.venv\Scripts\python.exe -m pip install fastapi uvicorn python-multipart "psycopg[binary]" pgvector python-dotenv pymupdf numpy sentence-transformers rank-bm25 groq
+npm.cmd ci --prefix backend
+npm.cmd ci --prefix frontend
 ```
 
-Wait for `accepting connections`. [Docker Compose](docker-compose.yml) exposes PostgreSQL 16 with pgvector on host port `5433` and persists data in the `postgres_data` volume.
+### 2. Configure PostgreSQL and Groq
 
-### 2. Configure the application
+Git ignores `docker-compose.yml`. If it’s missing, create it in the repository root with the following contents. Replace `your_local_password` with the same password in both examples. If you already have a database, keep its existing credentials.
 
-Create `.env` beside `docker-compose.yml`. Replace the API key placeholder and keep the file out of version control.
+```yaml
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: rag
+      POSTGRES_PASSWORD: your_local_password
+      POSTGRES_DB: ragdb
+    ports:
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+```
+
+Create or update `.env` beside `docker-compose.yml`. Replace the API key placeholder and keep both files out of version control.
 
 ```dotenv
-DATABASE_URL=postgresql://rag:YOUR_LOCAL_PASSWORD@localhost:5433/ragdb
+DATABASE_URL=postgresql://rag:your_local_password@localhost:5433/ragdb
 GROQ_API_KEY=your_groq_api_key
 GROQ_MODEL=openai/gpt-oss-120b
 GROQ_REWRITE_MODEL=openai/gpt-oss-20b
 ```
 
-If `GROQ_REWRITE_MODEL` is empty or missing, rewriting uses `GROQ_MODEL`. Restart the Python process after changing these values.
+If `GROQ_REWRITE_MODEL` is empty or missing, rewriting uses `GROQ_MODEL`. Restart the backend after changing `.env`.
 
-### 3. Run the NoteWise web app
-
-After steps 1 and 2, use Node.js 22.19+ and Python 3.13 from the project virtual environment. From the repository root, run
+### 3. Start the database and build the app
 
 ```powershell
-.\.venv\Scripts\python -m pip install fastapi uvicorn python-multipart
-npm.cmd ci --prefix frontend
-npm.cmd ci --prefix backend
+docker compose up -d db
+docker compose exec db pg_isready -U rag -d ragdb
+```
+
+Wait for `accepting connections`, then run these commands.
+
+```powershell
 npm.cmd run build --prefix frontend
 npm.cmd start --prefix backend
 ```
 
-Open [NoteWise](http://127.0.0.1:3000). Express serves the build and starts FastAPI on loopback port 8000. For live UI edits, keep Express running and run `npm.cmd run dev --prefix frontend` in another terminal. Open the URL Vite prints.
+Open [NoteWise](http://127.0.0.1:3000). For future sessions, use [Start an existing installation](#start-an-existing-installation).
 
-Create an account, name a knowledge base, then upload a PDF or TXT file up to 25 MB. The first upload and question can take longer while models load. Follow-ups may include the first 200 characters of each of the last two questions from the same chat when searching and requesting an answer from Groq. Select **New chat** to start with no previous questions.
+## Chat with your documents
 
-This setup is for local use. Accounts, sessions, knowledge base names, and conversations (including source excerpts) live in `backend/app.db`. Each web knowledge base uses a separate PostgreSQL schema, independent of CLI documents. Removing a document leaves previous answers and excerpts in chat history. The benchmark tab reads the optional local file `Rag-Engine/evaluation/results/final_result.json`.
+1. Select **Get started** and create an account, or **Sign in** if you already have one.
+2. Under **Your knowledge bases**, enter a name such as `Operating Systems` and select **Create**.
+3. In **Documents**, drop a PDF or UTF-8 TXT file up to 25 MB or select **browse**. Wait for **Ready**. Scanned PDFs need Tesseract English language data. Set `TESSDATA_PREFIX` to the folder containing `eng.traineddata` before starting the backend.
+4. Ask a question about the file. Expand a numbered citation to read the original passage.
+5. Use **New chat** to start fresh with the same documents. Reopen a conversation from the chat list or the **History** tab on mobile.
 
-#### Optional Google sign-in
+## Manage your data
+
+Select your email or profile icon beside **Sign out** to open **Account settings**. Check the scope before confirming a deletion. These actions are permanent.
+
+| Action | What gets removed | What stays |
+| --- | --- | --- |
+| **Documents** → × beside a file | One document from future searches | Saved chats and citations, including quoted text |
+| **Dashboard** → trash icon beside **Open** | The selected knowledge base, its documents, and its chats | Other knowledge bases |
+| **Account settings** → **Delete chat history** | Questions, answers, and saved citations across all knowledge bases | Documents and knowledge bases |
+| **Account settings** → **Delete all documents** | Uploaded documents across all knowledge bases | Knowledge bases, chats, and saved citations |
+| **Account settings** → **Delete account** | Your NoteWise account, sessions, knowledge bases, documents, and chats | Your Google account, if used for sign-in |
+
+Account deletion requires two confirmations. Select **Continue**, type the email shown in the dialog, then select **Delete account**. This signs you out on all devices. If document cleanup fails, some files may already be gone. Restore the database and FastAPI connections before retrying.
+
+## Development and troubleshooting
+
+- **Live frontend edits** — Keep the backend running. In a second terminal, run `npm.cmd run dev --prefix frontend` and open the URL Vite prints. Rebuild with `npm.cmd run build --prefix frontend` to see changes on port 3000.
+- **Port 3000 in use or WinError 10048 on port 8000** — Check for an existing instance with `Get-NetTCPConnection -State Listen -LocalPort 3000,8000`. Reuse the running app or stop the old server in its terminal with **Ctrl+C** before restarting.
+- **SQLite experimental warning** — On Node.js 22, this warning can appear during startup. If the app stops, check the error messages that follow it.
+- **No saved evaluation** — The **Benchmark** tab reads `Rag-Engine/evaluation/results/final_result.json`. See [Evaluation](#evaluation) to generate a report.
+
+## Optional Google sign-in
 
 1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), configure the app branding and audience, then create an OAuth client of type **Web application**. If your testing settings restrict access, add your Google account as a test user.
 2. Add the following **Authorized redirect URIs** for Express and Vite. Google requires the browser host and port to match the registered URI.
@@ -72,9 +130,12 @@ This setup is for local use. Accounts, sessions, knowledge base names, and conve
 
 Google sign-in requests only identity and email. NoteWise uses the Google account ID to recognize returning users and stores its own session. If you already registered the same email with a password, keep signing in with that password. Accounts are never merged automatically. See [Google's OpenID Connect setup guide](https://developers.google.com/identity/openid-connect/openid-connect) for provider settings.
 
-### 4. Ingest a document and ask a question from the CLI
+## Optional command-line interface
+
+The CLI uses a separate document collection from the web app. After setting up the database and `.env`, run these commands from the repository root.
 
 ```powershell
+.\.venv\Scripts\Activate.ps1
 Set-Location Rag-Engine
 New-Item -ItemType Directory -Force DOC
 python main.py
@@ -110,7 +171,7 @@ python -c "from retrieval.retriever import retrieve; print([r['file_name'] for r
 
 ## Evaluation
 
-Run the commands below from `Rag-Engine/` with the virtual environment active. **All searches use every document in the configured database.** Use a separate database for each benchmark if you need comparable results. The local `DOC/` directory and generated `evaluation/results/` reports are excluded from Git.
+Run the commands below from `Rag-Engine/` with the virtual environment active. Evaluation searches the CLI collection, which may include documents from earlier runs. Use a separate database for each benchmark if you need comparable results. The local `DOC/` directory and generated `evaluation/results/` reports are excluded from Git.
 
 ### Prateek end-to-end benchmark
 
