@@ -53,12 +53,12 @@ def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60,
     elif strategy in ("hybrid", "rerank"):
 
         pool_size = (
-            max(rerank, top_k)
+            max(rerank_k, top_k)
             if strategy == "rerank"
             else top_k
         )
 
-        candidate_k = max(candidate_k, top_k)
+        candidate_k = max(candidate_k, pool_size)
 
         query_embedding = generate_query_embeddings(query)
 
@@ -75,7 +75,7 @@ def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60,
         fused_chunks = hybrid_search(
             vector_results,
             bm25_results,
-            top_k= top_k,
+            top_k= pool_size,
             rrf_k= rrf_k
         )
 
@@ -85,7 +85,7 @@ def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60,
         return fused_chunks
     
     else:
-        
+
         raise ValueError(
             f"Invalid retrieval strategy !!"
         )

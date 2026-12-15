@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 
-def reciprocal_rank_fusion(rankings, k=60):
+def reciprocal_rank_fusion(rankings, k=60, score_key="rrf_score"):
 
     if k <= 0:
         raise ValueError("k must be positive")
@@ -38,7 +38,7 @@ def reciprocal_rank_fusion(rankings, k=60):
     return [
         {
             **chunks[chunk_id],
-            "rrf_score": scores[chunk_id]
+            score_key: scores[chunk_id]
         }
         for chunk_id in ranked_ids
     ]
