@@ -2,6 +2,8 @@ from ingest.embedder import generate_query_embeddings
 from retrieval.vector_search import similarity_search
 from retrieval.bm25_search import BM25Retriever
 from retrieval.hybrid_search import hybrid_search
+from retrieval.reranker import rerank
+
 
 _bm25 = None
 
@@ -21,7 +23,7 @@ def refresh_bm25():
     _bm25 = None
 
 
-def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60):
+def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60, rerank_k=20):
 
     if top_k <= 0 or candidate_k <= 0:
         raise ValueError("Retrieval limits must be positive!!!")
@@ -48,7 +50,13 @@ def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60)
             top_k
         )
 
-    elif strategy == "hybrid":
+    elif strategy in ("hybrid", "rerank"):
+
+        pool_size = (
+            max(rerank, top_k)
+            if strategy == "rerank"
+            else top_k
+        )
 
         candidate_k = max(candidate_k, top_k)
 
@@ -59,18 +67,25 @@ def retrieve(query, top_k = 5, strategy= "vector", candidate_k = 20, rrf_k = 60)
             candidate_k
         )
 
-        bm25_results = get_bm25.search(
+        bm25_results = get_bm25().search(
             query, 
             candidate_k
         )
 
-        return hybrid_search(
+        fused_chunks = hybrid_search(
             vector_results,
             bm25_results,
             top_k= top_k,
             rrf_k= rrf_k
         )
+
+        if strategy == "rerank":
+            return rerank(query, fused_chunks, top_k)
+
+        return fused_chunks
+    
     else:
+        
         raise ValueError(
             f"Invalid retrieval strategy !!"
         )

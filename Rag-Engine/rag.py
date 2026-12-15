@@ -3,8 +3,9 @@ from generation.context_builder import build_context
 from generation.prompt import build_prompt
 from generation.generator import generate_answer
 
-def rag(query, top_k= 5, strategy= "hybrid"):
-    #retrieve top k chunks 
+def rag(query, top_k= 5, strategy= "rerank"):
+    #retrieve top k chunks
+    #using hybrid + cross encoder and re ranking
     chunks = retrieve(
         query, 
         top_k, 
