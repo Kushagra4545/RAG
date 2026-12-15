@@ -25,7 +25,7 @@ def rerank(query, chunks, top_k=5):
     model = get_ranker()
 
     pairs = [
-        (query, chunks["content"])
+        (query, chunk["content"])
         for chunk in chunks
     ]
 

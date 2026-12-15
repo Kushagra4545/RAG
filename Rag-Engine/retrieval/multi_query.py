@@ -34,7 +34,7 @@ def multi_query_search(query, top_k=20, candidate_k= 50, rrf_k=60):
 
     #combined result
     combined_results = reciprocal_rank_fusion(
-        [original_results, rewritten_query], 
+        [original_results, rewritten_results], 
         k=rrf_k,
         score_key="multi_query_score"
     )

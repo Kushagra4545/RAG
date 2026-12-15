@@ -1,6 +1,6 @@
 import logging
 
-from generation.generator import generate_answer
+from generation.generator import REWRITE_MODEL, generate_answer
 
 
 logger = logging.getLogger(__name__)
@@ -46,7 +46,7 @@ def rewrite_query(query):
 
     try:
 
-        rewritten = generate_answer(messages)
+        rewritten = generate_answer(messages, model=REWRITE_MODEL)
 
         if not rewritten:
             return query
