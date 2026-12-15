@@ -14,15 +14,22 @@ def load_file(path):
         pages = []
         with pymupdf.open(path) as doc:
             for number, page in enumerate(doc, start = 1):
-                text = page.get_text(sort = True).strip()
+                text = clean_text(page.get_text(sort=True))
 
-                #cleaning of text
-                text = clean_text(text)
-                
+                if not text and page.get_image_info():
+                    try:
+                        ocr = page.get_textpage_ocr(language="eng", dpi=300, full=True)
+                    except RuntimeError as error:
+                        raise RuntimeError(
+                            f"OCR failed on page {number}. Check that TESSDATA_PREFIX "
+                            "points to the folder containing eng.traineddata."
+                        ) from error
+                    text = clean_text(page.get_text(textpage=ocr, sort=True))
+
                 if text:
                     pages.append([number, text])
+        if not pages:
+            raise ValueError("No readable text found in the PDF after extraction and OCR.")
         return pages
-    #for Scanned Pdf 
-
 
     raise ValueError(f"UnSupported file Type : {path.suffix}")

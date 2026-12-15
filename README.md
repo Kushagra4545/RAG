@@ -1,6 +1,6 @@
 # RAG Chatbot
 
-Ask questions about text-based PDFs and UTF-8 text files. The chatbot combines semantic search with BM25 keyword search, reranks the passages, and asks Groq to answer with numbered citations. Each source includes the document name, page number, and passage text.
+Ask questions about searchable PDFs, scanned PDFs, and UTF-8 text files. The chatbot combines semantic search with BM25 keyword search, reranks the passages, and asks Groq to answer with numbered citations. Each source includes the document name, page number, and passage text.
 
 **Data flow:** PostgreSQL stores documents and embeddings locally. Embedding and reranking run on CPU. Groq receives the question for rewriting and the question plus selected passages for answer generation.
 
@@ -41,7 +41,7 @@ New-Item -ItemType Directory -Force DOC
 python main.py
 ```
 
-1. Place a searchable PDF or a UTF-8 text file in `Rag-Engine/DOC/`. Scanned PDFs need OCR before ingestion.
+1. Place a PDF or a UTF-8 text file in `Rag-Engine/DOC/`. For scans, install Tesseract's English language data and set `TESSDATA_PREFIX` to the folder containing `eng.traineddata`. The loader runs local OCR on image pages with no extractable text.
 2. Choose **1** and enter the filename, such as `handbook.pdf`. For a nested file, enter a path relative to `DOC`, such as `policies/handbook.pdf`.
 3. Choose **2** and ask a question about the document. Match citations such as `[Source 1]` to the ranked passages printed below the answer.
 4. Press **Ctrl+C** to stop the CLI.
