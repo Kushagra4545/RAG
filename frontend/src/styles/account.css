@@ -1,0 +1,16 @@
+.account { min-height: calc(100dvh - 73px); padding-block: 36px; background: radial-gradient(ellipse at 28% 30%, #99866231, transparent 54%), radial-gradient(ellipse at 75% 70%, #8da88e22, transparent 60%); }
+.account input { display: block; margin: 8px 0 22px; }
+.google-sign-in {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 46px;
+  padding: 0 12px;
+  border: 1px solid #747775;
+  border-radius: 24px;
+  background: white;
+  color: #1f1f1f;
+  font: 500 14px/20px "Google Sans", "Inter Variable", sans-serif;
+}
+.google-sign-in:hover { color: #1f1f1f; box-shadow: 0 2px 6px #0003; }

@@ -2,7 +2,16 @@ import numpy as np
 import hashlib
 from psycopg.rows import dict_row
 
-from DataBase.database import get_connection
+from DataBase.database import connect_db, get_connection
+
+def list_documents():
+    with connect_db() as conn, conn.cursor(row_factory=dict_row) as cur:
+        cur.execute("""
+            SELECT d.id, d.file_name, count(c.id) AS chunks
+            FROM documents d LEFT JOIN chunks c ON c.document_id = d.id
+            GROUP BY d.id ORDER BY d.id DESC
+        """)
+        return cur.fetchall()
 
 def store_documents(file_name, chunks, embeddings, total_pages = None, file_hash = None):
     if len(chunks) != len(embeddings):

@@ -23,6 +23,8 @@ def ingest_document(pdf_path):
     extracted_text = load_file(pdf_path)
 
     chunks = chunk_pages(extracted_text, pdf_name)
+    if not chunks:
+        raise ValueError("No readable text found.")
 
     texts = [chunk["text"] for chunk in chunks]
 

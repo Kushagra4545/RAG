@@ -33,7 +33,46 @@ GROQ_REWRITE_MODEL=openai/gpt-oss-20b
 
 If `GROQ_REWRITE_MODEL` is empty or missing, rewriting uses `GROQ_MODEL`. Restart the Python process after changing these values.
 
-### 3. Ingest a document and ask a question
+### 3. Run the NoteWise web app
+
+After steps 1 and 2, use Node.js 22.19+ and Python 3.13 from the project virtual environment. From the repository root, run
+
+```powershell
+.\.venv\Scripts\python -m pip install fastapi uvicorn python-multipart
+npm.cmd ci --prefix frontend
+npm.cmd ci --prefix backend
+npm.cmd run build --prefix frontend
+npm.cmd start --prefix backend
+```
+
+Open [NoteWise](http://127.0.0.1:3000). Express serves the build and starts FastAPI on loopback port 8000. For live UI edits, keep Express running and run `npm.cmd run dev --prefix frontend` in another terminal. Open the URL Vite prints.
+
+Create an account, name a knowledge base, then upload a PDF or TXT file up to 25 MB. The first upload and question can take longer while models load. Follow-ups may include the first 200 characters of each of the last two questions from the same chat when searching and requesting an answer from Groq. Select **New chat** to start with no previous questions.
+
+This setup is for local use. Accounts, sessions, knowledge base names, and conversations (including source excerpts) live in `backend/app.db`. Each web knowledge base uses a separate PostgreSQL schema, independent of CLI documents. Removing a document leaves previous answers and excerpts in chat history. The benchmark tab reads the optional local file `Rag-Engine/evaluation/results/final_result.json`.
+
+#### Optional Google sign-in
+
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), configure the app branding and audience, then create an OAuth client of type **Web application**. If your testing settings restrict access, add your Google account as a test user.
+2. Add the following **Authorized redirect URIs** for Express and Vite. Google requires the browser host and port to match the registered URI.
+
+   ```text
+   http://127.0.0.1:3000/api/auth/google/callback
+   http://localhost:5173/api/auth/google/callback
+   ```
+
+3. Add these values to the existing project-root `.env` file. Keep them out of frontend code and version control.
+
+   ```dotenv
+   GOOGLE_CLIENT_ID=replace-with-your-web-client-id
+   GOOGLE_CLIENT_SECRET=replace-with-your-web-client-secret
+   ```
+
+4. Restart the backend once and open [Sign in](http://127.0.0.1:3000/#login). **Continue with Google** appears on both account forms when both settings are present. Use the exact host and port registered in step 2.
+
+Google sign-in requests only identity and email. NoteWise uses the Google account ID to recognize returning users and stores its own session. If you already registered the same email with a password, keep signing in with that password. Accounts are never merged automatically. See [Google's OpenID Connect setup guide](https://developers.google.com/identity/openid-connect/openid-connect) for provider settings.
+
+### 4. Ingest a document and ask a question from the CLI
 
 ```powershell
 Set-Location Rag-Engine

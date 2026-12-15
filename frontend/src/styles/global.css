@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+:root {
+  font-family: 'Inter Variable', sans-serif;
+  --bg: #141613;
+  --surface: #1d201c;
+  --raised: #252922;
+  --line: #363a32;
+  --text: #f2f4ed;
+  --muted: #a6ad9e;
+  --accent: #d5f68e;
+  --button: #d5f68e;
+  color-scheme: dark;
+  background: var(--bg);
+  color: var(--text);
+}
+.light {
+  --bg: #f7f8f3;
+  --surface: #fff;
+  --raised: #eef1e7;
+  --line: #daded1;
+  --text: #191d16;
+  --muted: #5b6553;
+  --accent: #476412;
+  --button: #c3e87b;
+  color-scheme: light;
+}
+* { border-color: var(--line); }
+body { overflow-wrap: anywhere; }
+svg { flex-shrink: 0; }
+button, a, summary { cursor: pointer; transition: color .18s, background .18s, border-color .18s; }
+button:disabled { opacity: .45; cursor: default; }
+button:enabled:hover, a:hover, .accent { color: var(--accent); }
+:focus-visible, .drop:focus-within { outline: 2px solid var(--accent); outline-offset: 3px; }
+.muted { color: var(--muted); }
+h3 { font-weight: 650; }
+.container { width: min(92%, 1180px); margin-inline: auto; max-width: none; }
+.container h1 { font-size: clamp(1.8rem, 4vw, 2.55rem); font-weight: 700; letter-spacing: -.045em; }
+header { border-bottom: 1px solid var(--line); font-size: 14px; font-weight: 500; }
+header .container { min-height: 72px; }
+.brand, nav a, .primary, .secondary, .tile, summary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+.brand { font-weight: 680; font-size: 21px; letter-spacing: -.05em; gap: 12px; }
+nav { gap: 36px; color: var(--muted); }
+nav:not(.hidden) { display: flex; }
+nav a { min-height: 72px; border-bottom: 2px solid transparent; }
+nav .active { border-color: var(--accent); color: var(--text); }
+.primary, .secondary {
+  padding: 0 21px;
+  height: 46px;
+  font-size: 15px;
+  font-weight: 570;
+  border-radius: 12px;
+  white-space: nowrap;
+}
+.primary, .tile { background: var(--button); color: #18200f; }
+.primary:hover:not(:disabled), button.tile:enabled:hover { background: #e5ffb0; color: #141613; }
+.secondary { border: 1px solid var(--line); background: var(--surface); }
+.secondary:hover:not(:disabled), a.panel:hover, .drop:hover { border-color: var(--accent); }
+header .primary { height: 37px; font-size: 14px; border-radius: 50px; }
+.panel { border: 1px solid var(--line); border-radius: 15px; background: var(--surface); box-shadow: 0 3px 8px #0000000a; }
+.sidebar-item { display: flex; align-items: center; gap: 10px; border-radius: 9px; padding: 12px; font-size: 14px; color: var(--muted); }
+.sidebar-item.selected, button.sidebar-item:hover { background: var(--raised); color: var(--accent); }
+.bubble { margin-left: auto; width: fit-content; max-width: 94%; background: var(--text); color: var(--bg); padding: 12px 18px; border-radius: 19px 19px 5px; }
+.tile { display: flex; width: 48px; height: 48px; flex-shrink: 0; border-radius: 13px; }
+.tile.small { width: 33px; height: 33px; border-radius: 10px; }
+details { font-size: 14px; color: var(--muted); margin-top: 10px; }
+summary { color: var(--accent); font-size: 13px; border: 1px solid var(--line); padding: 6px 10px; border-radius: 9px; }
+details[open] summary { display: flex; justify-content: start; margin-bottom: 8px; }
+input:not(.sr-only), .composer { border: 1px solid var(--line); padding: 13px 15px; border-radius: 11px; width: 100%; min-width: 0; }
+[role=alert] { color: var(--text); background: #ed694626; padding: 12px; margin-bottom: 12px; border-radius: 10px; }
+.composer { display: flex; align-items: center; gap: 10px; padding: 10px 12px 10px 17px; background: var(--raised); }
+.composer input:not(.sr-only) { padding: 0; border: 0; outline: none; }
+.composer:focus-within { border-color: var(--accent); }
+@media (max-width: 700px) {
+  header .container { flex-wrap: wrap; gap: 0; min-height: 62px; }
+  nav:not(.hidden) { order: 3; width: 100%; justify-content: center; margin-top: 8px; }
+  header .container:has(nav:not(.hidden)) { padding-top: 15px; }
+  nav a { min-height: 44px; }
+  .brand { font-size: 18px; gap: 8px; }
+  header .primary { font-size: 13px; padding-inline: 12px; }
+}

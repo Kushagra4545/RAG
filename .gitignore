@@ -3,6 +3,7 @@ __pycache__
 .venv
 Rag-Engine/DOC/
 Rag-Engine/evaluation/results/
+backend/test
 
 # =====================================================
 # Python

@@ -3,6 +3,7 @@ from retrieval.vector_search import similarity_search
 from retrieval.bm25_search import BM25Retriever
 from retrieval.hybrid_search import hybrid_search
 from retrieval.reranker import rerank
+from DataBase.database import workspace
 
 
 _bm25 = None
@@ -10,6 +11,9 @@ _bm25 = None
 def get_bm25():
 
     global _bm25
+
+    if workspace.get():
+        return BM25Retriever()
 
     if _bm25 is None:
         _bm25 = BM25Retriever()

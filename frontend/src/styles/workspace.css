@@ -1,0 +1,6 @@
+.work { max-width: 1700px; }
+.panes { display: grid; gap: 14px; height: max(480px, calc(100dvh - 160px)); grid-template-columns: 25% 19% 1fr; grid-template-rows: 100%; }
+.drop { display: block; border: 2px dashed var(--line); text-align: center; padding: 27px 10px; margin-block: 18px; cursor: pointer; border-radius: 14px; }
+@media (max-width: 1023px) {
+  .panes { grid-template-columns: 100%; height: max(440px, calc(100dvh - 235px)); }
+}
