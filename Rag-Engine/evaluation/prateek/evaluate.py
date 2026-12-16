@@ -6,11 +6,7 @@ from statistics import mean
 
 from rag import rag
 
-from evaluation.retrieval_metrics import (
-    hit_at_k,
-    reciprocal_rank_at_k,
-    ndcg_at_k
-)
+from evaluation.retrieval_metrics import document_metrics
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -66,20 +62,10 @@ def evaluate_rag():
                 for source in sources
             ))
 
-            relevance = [
-                int(doc == gold_doc)
-                for doc in retrieved_docs
-            ]
-
-            metrics = {}
-
-            for k in K_VALUES:
-
-                metrics[f"@{k}"] = {
-                    "hit_rate": hit_at_k(relevance, k),
-                    "rr": reciprocal_rank_at_k(relevance, k),
-                    "ndcg": ndcg_at_k(relevance, 1, k)
-                }
+            metrics = {
+                f"@{k}": document_metrics(retrieved_docs, gold_doc, k)
+                for k in K_VALUES
+            }
 
             results.append({
                 "id": index,
@@ -124,8 +110,8 @@ def evaluate_rag():
                     row["metrics"][key]["rr"]
                     for row in results
                 ),
-                "ndcg": mean(
-                    row["metrics"][key]["ndcg"]
+                "recall": mean(
+                    row["metrics"][key]["recall"]
                     for row in results
                 )
             }

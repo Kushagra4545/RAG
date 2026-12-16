@@ -1,166 +1,67 @@
-import math
 from evaluation.relevance import (
+    evidence_matches,
     normalize_filename,
     normalize_text,
     page_matches,
-    evidence_matches
 )
 
-def hit_at_k(relevance, k):
 
-    return int(any(relevance[:k]))
+def score_matches(match_ranks, total_relevant):
+    if not match_ranks:
+        return {"hit_rate": 0, "recall": 0.0, "rr": 0.0}
 
-def reciprocal_rank_at_k(relevance, k):
+    return {
+        "hit_rate": 1,
+        "recall": len(match_ranks) / total_relevant,
+        "rr": 1 / min(match_ranks),
+    }
 
-    for rank, relevant in enumerate(
-        relevance[:k], start=1
-    ):
-        if relevant:
-            return 1/rank
 
-    return 0.0
-
-def precision_at_k(relevance, k):
-
-    return sum(relevance[:k]) / k
-
-def recall_at_k(matched_count, total_relevant):
-    if total_relevant == 0:
-        return 0.0
-
-    return matched_count / total_relevant
-
-def ndcg_at_k(relevance, total_relevant, k):
-
-    dcg = sum(
-        relevant / math.log2(rank + 1)
-        for rank, relevant in enumerate(
-            relevance[:k], start=1
-        )
-    )
-
-    ideal_count = min(total_relevant, k)
-
-    idcg = sum(
-        1 / math.log2(rank + 1)
-        for rank in range(1, ideal_count + 1)
-    )
-
-    return dcg / idcg if idcg > 0 else 0.0
-
-def calculate_metrics(retrieved, evidence, k=5):
-
+def document_metrics(retrieved_docs, gold_doc, k):
     if k <= 0:
         raise ValueError("k must be positive")
 
-    retrieved = retrieved[:k]
+    for rank, document in enumerate(retrieved_docs[:k], start=1):
+        if document == gold_doc:
+            return score_matches([rank], 1)
 
-    # Ground-truth unique pages
-    relevant_pages = {
-        (
-            normalize_filename(item["doc_name"]),
-            item["page"]
-        )
-        for item in evidence
-    }
+    return score_matches([], 1)
 
-    # Ground-truth unique evidence entries
-    relevant_evidence = {
-        (
-            normalize_filename(item["doc_name"]),
-            item["page"],
-            normalize_text(item["text"])
-        )
-        for item in evidence
-        if normalize_text(item["text"])
-    }
 
-    matched_pages = set()
-    matched_evidence = set()
+def calculate_metrics(retrieved, evidence, k=5):
+    if k <= 0:
+        raise ValueError("k must be positive")
 
-    page_relevance = []
-    evidence_relevance = []
-    unique_page_relevance = []
+    relevant_pages = set()
+    relevant_passages = set()
+    page_ranks = {}
+    passage_ranks = {}
 
-    for chunk in retrieved:
+    for item in evidence:
+        page = (normalize_filename(item["doc_name"]), item["page"])
+        text = normalize_text(item["text"])
+        passage = (page, text)
 
-        page_hits = set()
-        evidence_hits = set()
+        relevant_pages.add(page)
+        if text:
+            relevant_passages.add(passage)
 
-        for item in evidence:
-
-            page_key = (
-                normalize_filename(item["doc_name"]),
-                item["page"]
-            )
-
-            evidence_key = (
-                *page_key,
-                normalize_text(item["text"])
-            )
-
+        # Count each page and passage only at its first matching rank.
+        for rank, chunk in enumerate(retrieved[:k], start=1):
             if page_matches(chunk, item):
-                page_hits.add(page_key)
+                page_ranks.setdefault(page, rank)
+                if evidence_matches(chunk, item):
+                    passage_ranks.setdefault(passage, rank)
+                    break
 
-            if evidence_matches(chunk, item):
-                evidence_hits.add(evidence_key)
-
-        # Binary relevance for each retrieved chunk
-        page_relevance.append(int(bool(page_hits)))
-
-        evidence_relevance.append(
-            int(bool(evidence_hits))
-        )
-
-        # Only reward the first occurrence for page nDCG
-        new_pages = page_hits - matched_pages
-
-        unique_page_relevance.append(
-            int(bool(new_pages))
-        )
-
-        matched_pages.update(page_hits)
-        matched_evidence.update(evidence_hits)
+    page_scores = score_matches(page_ranks.values(), len(relevant_pages))
+    evidence_scores = score_matches(passage_ranks.values(), len(relevant_passages))
 
     return {
-
-        # Page-level metrics
-        "page_hit_rate": hit_at_k(page_relevance, k),
-
-        "page_rr": reciprocal_rank_at_k(
-            page_relevance, k
-        ),
-
-        "page_recall": recall_at_k(
-            len(matched_pages),
-            len(relevant_pages)
-        ),
-
-        "page_precision": precision_at_k(
-            page_relevance, k
-        ),
-
-        "page_ndcg": ndcg_at_k(
-            unique_page_relevance,
-            len(relevant_pages),
-            k
-        ),
-
-        # Strict evidence-level metrics
-        "evidence_hit_rate": hit_at_k(
-            evidence_relevance, k
-        ),
-
-        "evidence_rr": reciprocal_rank_at_k(
-            evidence_relevance, k
-        ),
-
-        "evidence_recall": recall_at_k(
-            len(matched_evidence),
-            len(relevant_evidence)
-        ),
-
-        "evidence_precision": precision_at_k(
-            evidence_relevance, k
-        )
+        "page_hit_rate": page_scores["hit_rate"],
+        "page_recall": page_scores["recall"],
+        "page_rr": page_scores["rr"],
+        "evidence_hit_rate": evidence_scores["hit_rate"],
+        "evidence_recall": evidence_scores["recall"],
+        "evidence_rr": evidence_scores["rr"],
     }
