@@ -2,8 +2,11 @@ DOC
 __pycache__
 .venv
 Rag-Engine/DOC/
-Rag-Engine/evaluation/
 backend/test
+Rag-Engine/evaluation/datasets/
+Rag-Engine/evaluation/prateek/
+Rag-Engine/evaluation/questions/
+Rag-Engine/evaluation/results/
 
 # =====================================================
 # Python
