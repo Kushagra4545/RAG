@@ -1,34 +1,41 @@
-import { DatabaseSync } from 'node:sqlite'
+import { existsSync } from 'node:fs'
 import { resolve } from 'node:path'
+import pg from 'pg'
 
-export const db = new DatabaseSync(process.env.APP_DB || resolve(import.meta.dirname, '../app.db'))
-db.exec(`
-  CREATE TABLE IF NOT EXISTS users(
-    email TEXT PRIMARY KEY, 
-    salt TEXT, 
-    hash BLOB
+const envFile = resolve(import.meta.dirname, '../../.env')
+if (existsSync(envFile)) process.loadEnvFile(envFile)
+if (!process.env.DATABASE_URL) throw Error('DATABASE_URL is required')
+
+export const db = new pg.Pool({
+  connectionString: process.env.DATABASE_URL,
+  enableChannelBinding: true,
+})
+
+await db.query(`
+  CREATE TABLE IF NOT EXISTS users (
+    email TEXT PRIMARY KEY,
+    salt TEXT,
+    hash BYTEA,
+    google_id TEXT UNIQUE
   );
-  CREATE TABLE IF NOT EXISTS sessions(
-    id TEXT PRIMARY KEY, 
-    email TEXT, 
-    expires INTEGER
+  CREATE TABLE IF NOT EXISTS sessions (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+    expires BIGINT NOT NULL
   );
-  CREATE TABLE IF NOT EXISTS bases(
-    id TEXT PRIMARY KEY, 
-    email TEXT, 
-    name TEXT, 
-    documents INTEGER DEFAULT 0
+  CREATE TABLE IF NOT EXISTS bases (
+    id TEXT PRIMARY KEY,
+    email TEXT NOT NULL REFERENCES users(email) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    documents INTEGER DEFAULT 0,
+    creation_order BIGINT GENERATED ALWAYS AS IDENTITY
   );
-  CREATE TABLE IF NOT EXISTS turns(
-    base TEXT, 
-    chat TEXT, 
-    question TEXT, 
-    response TEXT
+  CREATE TABLE IF NOT EXISTS turns (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    base TEXT NOT NULL REFERENCES bases(id) ON DELETE CASCADE,
+    chat TEXT NOT NULL,
+    question TEXT NOT NULL,
+    response TEXT NOT NULL
   );
+  CREATE INDEX IF NOT EXISTS turns_base_id ON turns(base, id);
 `)
-
-// Existing installations already have a users table with password accounts.
-if (!db.prepare('PRAGMA table_info(users)').all().some(column => column.name === 'google_id')) {
-  db.exec('ALTER TABLE users ADD COLUMN google_id TEXT')
-}
-db.exec('CREATE UNIQUE INDEX IF NOT EXISTS users_google_id ON users(google_id)')

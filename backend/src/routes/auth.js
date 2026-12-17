@@ -28,24 +28,24 @@ authRoutes.post('/signup', async function createAccount(req, res) {
   const { email, password } = req.body
   const salt = randomUUID()
   const passwordHash = await hashPassword(password, salt, 64)
-  const result = db.prepare('INSERT OR IGNORE INTO users(email, salt, hash) VALUES(?,?,?)').run(email, salt, passwordHash)
-  if (!result.changes) {
+  const result = await db.query('INSERT INTO users(email, salt, hash) VALUES($1,$2,$3) ON CONFLICT DO NOTHING', [email, salt, passwordHash])
+  if (!result.rowCount) {
     return res.status(409).json({ error: 'Email already registered. Sign in instead.' })
   }
-  createSession(res, email)
+  await createSession(res, email)
   res.json({ email })
 })
 
 authRoutes.post('/login', async function signInWithPassword(req, res) {
   const { email, password } = req.body
-  const user = db.prepare('SELECT salt FROM users WHERE email=?').get(email)
+  const { rows: [user] } = await db.query('SELECT salt FROM users WHERE email=$1', [email])
   // Perform the same hash calculation for unknown and Google-only accounts.
   const passwordHash = await hashPassword(password, user?.salt || randomUUID(), 64)
   // The account could have been deleted while scrypt was running.
-  const currentUser = db.prepare('SELECT hash FROM users WHERE email=?').get(email)
+  const { rows: [currentUser] } = await db.query('SELECT hash FROM users WHERE email=$1', [email])
   if (!currentUser?.hash || !timingSafeEqual(currentUser.hash, passwordHash)) {
     return res.status(401).json({ error: 'Incorrect email or password.' })
   }
-  createSession(res, email)
+  await createSession(res, email)
   res.json({ email })
 })

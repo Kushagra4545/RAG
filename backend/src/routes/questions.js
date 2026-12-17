@@ -10,13 +10,13 @@ export async function answerQuestion(req, res) {
   }
 
   const baseId = req.base.id
-  const searchQuestion = buildSearchQuestion(baseId, chatId, question)
+  const searchQuestion = await buildSearchQuestion(baseId, chatId, question)
   const answer = await requestRagEngine(baseId, 'ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question: searchQuestion }),
   })
 
-  saveChatTurn(baseId, chatId, question, answer)
+  await saveChatTurn(baseId, chatId, question, answer)
   res.json(answer)
 }

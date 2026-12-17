@@ -1,0 +1,12 @@
+*
+!Dockerfile
+!requirements.txt
+!api.py
+!rag.py
+!DataBase/
+!generation/
+!retrieval/
+!ingest/
+**/__pycache__/
+**/*.pyc
+**/.env*

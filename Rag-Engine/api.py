@@ -1,10 +1,11 @@
 import os
+from hmac import compare_digest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from uuid import UUID
 
 import pymupdf
-from fastapi import Depends, FastAPI, Header, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, FastAPI, Header, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -12,8 +13,9 @@ from DataBase.database import prepare_workspace_schema, workspace
 from DataBase.vector_store import delete_document, list_documents
 
 
-async def select_workspace(base: UUID, authorization: str = Header()):
-    if authorization != "Bearer " + os.environ["AI_TOKEN"]:
+async def select_workspace(base: UUID, authorization: str = Header(default="")):
+    secret = os.getenv("AI_TOKEN")
+    if not secret or not compare_digest(authorization.encode(), f"Bearer {secret}".encode()):
         raise HTTPException(403)
     name = "kb_" + base.hex
     await run_in_threadpool(prepare_workspace_schema, name)
@@ -24,15 +26,23 @@ async def select_workspace(base: UUID, authorization: str = Header()):
         workspace.reset(token)
 
 
-app = FastAPI(dependencies=[Depends(select_workspace)])
+app = FastAPI()
+workspace_routes = APIRouter(prefix="/{base}", dependencies=[Depends(select_workspace)])
 
 
-@app.get("/{base}/documents")
+@app.get("/health")
+def health():
+    if not all(os.getenv(key, "").strip() for key in ("AI_TOKEN", "DATABASE_URL", "GROQ_API_KEY")):
+        raise HTTPException(503, "Missing service configuration.")
+    return {"status": "ok"}
+
+
+@workspace_routes.get("/documents")
 def documents():
     return list_documents()
 
 
-@app.post("/{base}/documents")
+@workspace_routes.post("/documents")
 def upload(file: UploadFile):
     name = Path(file.filename or "").name
     if Path(name).suffix.lower() not in (".pdf", ".txt") or ":" in name:
@@ -55,7 +65,7 @@ def upload(file: UploadFile):
     return list_documents()
 
 
-@app.delete("/{base}/documents/{document_id}")
+@workspace_routes.delete("/documents/{document_id}")
 def remove(document_id: int):
     if not delete_document(document_id):
         raise HTTPException(404, "Document already removed.")
@@ -66,7 +76,7 @@ class Question(BaseModel):
     question: str = Field(min_length=1, max_length=4000)
 
 
-@app.post("/{base}/ask")
+@workspace_routes.post("/ask")
 def ask(body: Question):
     from rag import rag
 
@@ -80,3 +90,6 @@ def ask(body: Question):
             for chunk in result["sources"]
         ],
     }
+
+
+app.include_router(workspace_routes)

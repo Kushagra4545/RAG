@@ -3,21 +3,22 @@ import { db } from '../database.js'
 
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000
 
-export function loadSession(req, res, next) {
+export async function loadSession(req, res, next) {
   res.set('Cache-Control', 'no-store')
   req.sessionId = req.headers.cookie?.match(/(?:^|; )sid=([\w-]+)/)?.[1] || ''
-  req.email = db.prepare('SELECT email FROM sessions WHERE id=? AND expires>?').get(req.sessionId, Date.now())?.email
+  const { rows } = await db.query('SELECT email FROM sessions WHERE id=$1 AND expires>$2', [req.sessionId, Date.now()])
+  req.email = rows[0]?.email
   next()
 }
 
-export function createSession(res, email) {
+export async function createSession(res, email) {
   const sessionId = randomUUID()
-  db.prepare('INSERT INTO sessions VALUES(?,?,?)').run(sessionId, email, Date.now() + sessionDurationMs)
+  await db.query('INSERT INTO sessions (id,email,expires) VALUES ($1,$2,$3)', [sessionId, email, Date.now() + sessionDurationMs])
   res.cookie('sid', sessionId, { httpOnly: true, sameSite: 'strict', maxAge: sessionDurationMs })
 }
 
-export function signOut(req, res) {
-  db.prepare('DELETE FROM sessions WHERE id=?').run(req.sessionId)
+export async function signOut(req, res) {
+  await db.query('DELETE FROM sessions WHERE id=$1', [req.sessionId])
   res.clearCookie('sid').json({})
 }
 
@@ -26,8 +27,9 @@ export function requireSession(req, res, next) {
   next()
 }
 
-export function requireOwnedBase(req, res, next) {
-  req.base = db.prepare('SELECT id,name FROM bases WHERE id=? AND email=?').get(req.params.id, req.email)
+export async function requireOwnedBase(req, res, next) {
+  const { rows } = await db.query('SELECT id,name FROM bases WHERE id=$1 AND email=$2', [req.params.id, req.email])
+  req.base = rows[0]
   if (!req.base) return res.status(404).json({ error: 'Knowledge base unavailable.' })
   next()
 }

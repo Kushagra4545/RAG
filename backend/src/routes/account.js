@@ -35,8 +35,8 @@ accountRoutes.use((req, res, next) => {
   next()
 })
 
-accountRoutes.delete('/history', (req, res) => {
-  deleteChatHistory(req.email)
+accountRoutes.delete('/history', async (req, res) => {
+  await deleteChatHistory(req.email)
   res.json({ deleted: true })
 })
 

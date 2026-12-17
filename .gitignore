@@ -1,12 +1,12 @@
-DOC
-__pycache__
-.venv
-Rag-Engine/DOC/
-backend/test
-Rag-Engine/evaluation/datasets/
-Rag-Engine/evaluation/prateek/
-Rag-Engine/evaluation/questions/
-Rag-Engine/evaluation/results/
+# Local documents and evaluation data
+DOC/
+uploads/
+*.pdf
+/backend/test/
+/Rag-Engine/evaluation/datasets/
+/Rag-Engine/evaluation/prateek/
+/Rag-Engine/evaluation/questions/
+/Rag-Engine/evaluation/results/
 
 # =====================================================
 # Python
@@ -44,12 +44,20 @@ htmlcov/
 # =====================================================
 .env
 .env.*
-!.env.example
 *.env
+*.env.*
+!.env.example
 .envrc
+.railway/
+.vercel/
+.neon/
+.npmrc
 .pgpass
 pgpass.conf
 docker-compose.yml
+docker-compose.yaml
+compose.yml
+compose.yaml
 *.pem
 *.key
 *.p12
@@ -72,18 +80,27 @@ service-account*.json
 postgres_data/
 pgdata/
 *.sql.gz
+*.sql
+!/Rag-Engine/DataBase/schema.sql
 *.dump
+*.backup
+*.bak
 *.sqlite
 *.sqlite3
 *.db
+*.db-*
+*.sqlite-*
+*.sqlite3-*
 docker-compose.override.yml
+docker-compose.override.yaml
+compose.override.yml
+compose.override.yaml
 
 # =====================================================
 # RAG data, embeddings, caches, models
 # =====================================================
 data/raw/
 data/processed/
-data/uploads/
 *.npy
 *.npz
 *.pkl
@@ -104,12 +121,11 @@ models/
 huggingface/
 
 # =====================================================
-# Eval outputs (raw runs are scratch; reports/ is kept)
+# Local evaluation outputs
 # =====================================================
 eval/runs/
 eval/tmp/
 eval/cache/
-# eval/reports/ is intentionally NOT ignored (commit final results)
 
 # =====================================================
 # Logs
@@ -122,11 +138,9 @@ yarn-error.log*
 pnpm-debug.log*
 
 # =====================================================
-# Node / React (web/)
+# Node / React
 # =====================================================
 node_modules/
-web/dist/
-web/build/
 dist-ssr/
 .vite/
 .next/

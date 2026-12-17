@@ -3,14 +3,14 @@
 Create a knowledge base for a course or project, upload PDFs or text files, and ask questions about them. Open a citation to check the file name, page number, and passage behind an answer.
 
 - **Frontend** — React, Vite, and Tailwind CSS in [frontend](frontend/).
-- **Backend** — Node.js and Express in [backend](backend/). SQLite stores accounts, sessions, knowledge base names, chats, and saved citations in `backend/app.db`.
+- **Backend** — Node.js and Express in [backend](backend/). PostgreSQL stores accounts, sessions, knowledge base names, chats, and saved citations.
 - **AI service** — FastAPI in [Rag-Engine](Rag-Engine/). Each web knowledge base has a separate PostgreSQL schema for document data and embeddings. Embedding and reranking run locally on CPU.
 
 **What leaves your machine?** Groq receives the question for rewriting and the question plus selected passages for answer generation. Follow-ups can include the first 200 characters of each of the previous two questions in the same chat, subject to the 4,000-character question limit.
 
 ## Start an existing installation
 
-From the repository root in Windows PowerShell, start Docker Desktop and run the following commands. For a new installation, follow [First-time setup](#first-time-setup) first.
+From the repository root in Windows PowerShell, start Docker Desktop for local PostgreSQL. Skip Docker commands when using Neon. For a new installation, follow [First-time setup](#first-time-setup) first.
 
 ```powershell
 docker compose up -d db
@@ -33,6 +33,10 @@ npm.cmd ci --prefix frontend
 ```
 
 ### 2. Configure PostgreSQL and Groq
+
+Express and FastAPI share `DATABASE_URL` in the root `.env`. For Neon, use the direct connection string with TLS enabled. The RAG engine sets a per-connection workspace search path. Use a database role that can create schemas and enable the `vector` extension. Skip the local Docker setup below.
+
+For an existing SQLite installation, stop the app and run `node backend/migrate-sqlite.js` once after configuring PostgreSQL. It copies `backend/app.db` into empty application tables and preserves the SQLite file. Document data already in PostgreSQL must be transferred separately if you change PostgreSQL servers.
 
 Git ignores `docker-compose.yml`. If it’s missing, create it in the repository root with the following contents. Replace `your_local_password` with the same password in both examples. If you already have a database, keep its existing credentials.
 
@@ -106,7 +110,6 @@ Account deletion requires two confirmations. Select **Continue**, type the email
 
 - **Live frontend edits** — Keep the backend running. In a second terminal, run `npm.cmd run dev --prefix frontend` and open the URL Vite prints. Rebuild with `npm.cmd run build --prefix frontend` to see changes on port 3000.
 - **Port 3000 in use or WinError 10048 on port 8000** — Check for an existing instance with `Get-NetTCPConnection -State Listen -LocalPort 3000,8000`. Reuse the running app or stop the old server in its terminal with **Ctrl+C** before restarting.
-- **SQLite experimental warning** — On Node.js 22, this warning can appear during startup. If the app stops, check the error messages that follow it.
 - **No saved evaluation** — The **Benchmark** tab reads `Rag-Engine/evaluation/results/final_result.json`. See [Evaluation](#evaluation) to generate a report.
 
 ## Optional Google sign-in

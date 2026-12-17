@@ -1,12 +1,10 @@
 import { db } from '../database.js'
 import { requestRagEngine } from './ragEngine.js'
 
-const updateDocumentCount = db.prepare('UPDATE bases SET documents=? WHERE id=?')
-
 // Each document endpoint returns the current list, including after uploads and removals.
 async function fetchDocumentList(baseId, path, options) {
   const documents = await requestRagEngine(baseId, path, options)
-  updateDocumentCount.run(documents.length, baseId)
+  await db.query('UPDATE bases SET documents=$1 WHERE id=$2', [documents.length, baseId])
   return documents
 }
 
@@ -27,7 +25,7 @@ export function removeDocument(baseId, documentId) {
 }
 
 export async function deleteAllDocuments(email) {
-  const bases = db.prepare('SELECT id FROM bases WHERE email=?').all(email)
+  const { rows: bases } = await db.query('SELECT id FROM bases WHERE email=$1', [email])
   for (const { id } of bases) await deleteBaseDocuments(id)
 }
 

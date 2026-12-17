@@ -1,13 +1,9 @@
-import { existsSync, readFileSync } from 'node:fs'
-import { parseEnv } from 'node:util'
 import * as oidc from 'openid-client'
 import { createSession } from '../middleware/session.js'
 import { db } from '../database.js'
 
-const envFile = new URL('../../../.env', import.meta.url)
-const env = existsSync(envFile) ? parseEnv(readFileSync(envFile, 'utf8')) : {}
-const clientId = process.env.GOOGLE_CLIENT_ID ?? env.GOOGLE_CLIENT_ID
-const clientSecret = process.env.GOOGLE_CLIENT_SECRET ?? env.GOOGLE_CLIENT_SECRET
+const clientId = process.env.GOOGLE_CLIENT_ID
+const clientSecret = process.env.GOOGLE_CLIENT_SECRET
 export const googleEnabled = Boolean(clientId && clientSecret)
 
 const pendingLogins = new Map()
@@ -63,9 +59,9 @@ export async function finishGoogleLogin(req, res) {
   res.set('Referrer-Policy', 'no-referrer')
   try {
     const claims = await verifyGoogleCallback(req, res)
-    const email = findOrCreateGoogleUser(claims)
+    const email = await findOrCreateGoogleUser(claims)
     if (!email) return res.redirect('/#login/email-in-use')
-    createSession(res, email)
+    await createSession(res, email)
     res.redirect('/#dashboard')
   } catch {
     res.redirect('/#login/google-failed')
@@ -96,12 +92,12 @@ async function verifyGoogleCallback(req, res) {
   return claims
 }
 
-function findOrCreateGoogleUser(claims) {
+async function findOrCreateGoogleUser(claims) {
   // A Google subject is stable even if the email changes. Never merge accounts by email.
-  const user = db.prepare('SELECT email FROM users WHERE google_id=?').get(claims.sub)
+  const { rows: [user] } = await db.query('SELECT email FROM users WHERE google_id=$1', [claims.sub])
   if (user) return user.email
 
   const email = claims.email.toLowerCase()
-  const result = db.prepare('INSERT OR IGNORE INTO users(email, google_id) VALUES (?, ?)').run(email, claims.sub)
-  return result.changes ? email : null
+  const result = await db.query('INSERT INTO users(email, google_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [email, claims.sub])
+  return result.rowCount ? email : null
 }
