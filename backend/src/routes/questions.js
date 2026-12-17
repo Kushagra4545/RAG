@@ -1,22 +1,22 @@
-import { buildSearchQuestion, saveChatTurn } from '../services/chatHistory.js'
+import { buildSearchQuestion, MAX_QUESTION_LENGTH, saveChatTurn } from '../services/chatHistory.js'
 import { requestRagEngine } from '../services/ragEngine.js'
 
 export async function answerQuestion(req, res) {
-  const { question, chat } = req.body || {}
-  const validQuestion = typeof question === 'string' && question.trim() && question.length <= 4000
-  const validChat = typeof chat === 'string' && chat.trim() && chat.length <= 64
-  if (!validQuestion || !validChat) {
+  const { question, chat: chatId } = req.body || {}
+  const validQuestion = typeof question === 'string' && question.trim() && question.length <= MAX_QUESTION_LENGTH
+  const validChatId = typeof chatId === 'string' && chatId.trim() && chatId.length <= 64
+  if (!validQuestion || !validChatId) {
     return res.status(400).json({ error: 'Invalid question or chat.' })
   }
 
   const baseId = req.base.id
-  const searchQuestion = buildSearchQuestion(baseId, chat, question)
+  const searchQuestion = buildSearchQuestion(baseId, chatId, question)
   const answer = await requestRagEngine(baseId, 'ask', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question: searchQuestion }),
   })
 
-  saveChatTurn(baseId, chat, question, answer)
+  saveChatTurn(baseId, chatId, question, answer)
   res.json(answer)
 }

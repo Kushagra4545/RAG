@@ -11,17 +11,17 @@ const clientSecret = process.env.GOOGLE_CLIENT_SECRET ?? env.GOOGLE_CLIENT_SECRE
 export const googleEnabled = Boolean(clientId && clientSecret)
 
 const pendingLogins = new Map()
-const loginLifetime = 10 * 60 * 1000
+const loginLifetimeMs = 10 * 60 * 1000
 const callbackPath = '/api/auth/google/callback'
-let google
+let googleClient
 
 async function getGoogleClient() {
-  if (!google) {
+  if (!googleClient) {
     const issuer = new URL('https://accounts.google.com')
-    google = await oidc.discovery(issuer, clientId, clientSecret)
-    oidc.enableNonRepudiationChecks(google)
+    googleClient = await oidc.discovery(issuer, clientId, clientSecret)
+    oidc.enableNonRepudiationChecks(googleClient)
   }
-  return google
+  return googleClient
 }
 
 export async function startGoogleLogin(req, res) {
@@ -49,9 +49,9 @@ export async function startGoogleLogin(req, res) {
     // Keep the verifier on the server and bind this attempt to the initiating browser.
     const loginId = crypto.randomUUID()
     pendingLogins.set(loginId, { state, nonce, verifier, redirectUri })
-    setTimeout(() => pendingLogins.delete(loginId), loginLifetime).unref()
+    setTimeout(() => pendingLogins.delete(loginId), loginLifetimeMs).unref()
     res.cookie('google_login', loginId, {
-      httpOnly: true, sameSite: 'lax', path: callbackPath, maxAge: loginLifetime,
+      httpOnly: true, sameSite: 'lax', path: callbackPath, maxAge: loginLifetimeMs,
     })
     res.redirect(url.href)
   } catch {

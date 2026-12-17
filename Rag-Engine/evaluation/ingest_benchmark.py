@@ -14,12 +14,12 @@ REPORT_PATH = (
     BASE_DIR / "evaluation" / "ingest_report.json"
 )
 
-def ingest_benchmark():
+def ingest_benchmark(pdf_dir=PDF_DIR, report_path=REPORT_PATH):
 
     initialize_database()
 
     pdf_files = sorted(
-        path for path in PDF_DIR.rglob("*")
+        path for path in pdf_dir.rglob("*")
         if path.is_file() and path.suffix.lower() == ".pdf"
     )
 
@@ -83,7 +83,7 @@ def ingest_benchmark():
             print("Ingestion failed:", error)
 
         # Save progress after every document
-        REPORT_PATH.write_text(
+        report_path.write_text(
             json.dumps(report, indent=4),
             encoding="utf-8"
         )
@@ -92,7 +92,7 @@ def ingest_benchmark():
 
     report["total_time_seconds"] = round(total_time, 2)
 
-    REPORT_PATH.write_text(
+    report_path.write_text(
         json.dumps(report, indent=4),
         encoding="utf-8"
     )
@@ -104,7 +104,8 @@ def ingest_benchmark():
     print("Skipped:", len(report["skipped"]))
     print("Failed:", len(report["failed"]))
     print(f"Total time: {total_time:.2f} seconds")
-    print("Report saved to:", REPORT_PATH)
+    print("Report saved to:", report_path)
+    return report
 
 
 if __name__ == "__main__":

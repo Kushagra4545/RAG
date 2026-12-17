@@ -10,32 +10,32 @@ const loginErrors = {
 }
 
 export function AuthPage({ route, googleEnabled, onSignIn }) {
-  const signup = route === 'signup'
+  const isSignUp = route === 'signup'
   const [error, setError] = useState(Object.hasOwn(loginErrors, route) ? loginErrors[route] : '')
-  const [busy, setBusy] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   async function submitAccountForm(event) {
     event.preventDefault()
-    setBusy(true)
+    setIsSubmitting(true)
     try {
       const credentials = Object.fromEntries(new FormData(event.currentTarget))
-      const data = await requestApi(signup ? '/signup' : '/login', 'POST', credentials)
-      onSignIn(data.email)
+      const { email } = await requestApi(isSignUp ? '/signup' : '/login', 'POST', credentials)
+      onSignIn(email)
     } catch (err) {
       setError(err.message)
-      setBusy(false)
+      setIsSubmitting(false)
     }
   }
 
   return <main className="account grid place-items-center px-4">
     <form onSubmit={submitAccountForm} className="panel w-full max-w-md p-7 sm:p-10">
       <div className="tile mx-auto"><BookOpen/></div>
-      <h1 className="text-center text-3xl font-bold mt-6">{signup ? 'Create your account' : 'Welcome back'}</h1>
-      <p className="muted text-center mt-3 mb-8">{signup ? 'Build your first study library.' : 'Sign in to your study library.'}</p>
+      <h1 className="text-center text-3xl font-bold mt-6">{isSignUp ? 'Create your account' : 'Welcome back'}</h1>
+      <p className="muted text-center mt-3 mb-8">{isSignUp ? 'Build your first study library.' : 'Sign in to your study library.'}</p>
       <label>Email<input required type="email" name="email" autoComplete="email" placeholder="you@example.com"/></label>
-      <label>Password<input required type="password" name="password" minLength={8} maxLength={256} autoComplete={signup ? 'new-password' : 'current-password'} placeholder="At least 8 characters"/></label>
+      <label>Password<input required type="password" name="password" minLength={8} maxLength={256} autoComplete={isSignUp ? 'new-password' : 'current-password'} placeholder="At least 8 characters"/></label>
       {error && <p role="alert">{error}</p>}
-      <button disabled={busy} className="primary w-full">{signup ? 'Create account' : 'Sign in'}</button>
+      <button disabled={isSubmitting} className="primary w-full">{isSignUp ? 'Create account' : 'Sign in'}</button>
       {googleEnabled && <>
         <div className="muted flex items-center gap-3 my-5 text-sm">
           <span className="flex-1 border-t"/>or<span className="flex-1 border-t"/>
@@ -45,8 +45,8 @@ export function AuthPage({ route, googleEnabled, onSignIn }) {
           Continue with Google
         </a>
       </>}
-      <p className="text-center mt-6 muted">{signup ? 'Already have an account? ' : 'New to NoteWise? '}
-        <a className="accent" href={signup ? '#login' : '#signup'}>{signup ? 'Sign in' : 'Create account'}</a></p>
+      <p className="text-center mt-6 muted">{isSignUp ? 'Already have an account? ' : 'New to NoteWise? '}
+        <a className="accent" href={isSignUp ? '#login' : '#signup'}>{isSignUp ? 'Sign in' : 'Create account'}</a></p>
     </form>
   </main>
 }

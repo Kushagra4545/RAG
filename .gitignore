@@ -4,6 +4,10 @@ __pycache__
 Rag-Engine/DOC/
 Rag-Engine/evaluation/results/
 backend/test
+Rag-Engine/evaluation/questions
+Rag-Engine/evaluation/Testing
+Rag-Engine/evaluation/datasets
+Rag-Engine/evaluation/prateek
 
 # =====================================================
 # Python

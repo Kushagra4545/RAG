@@ -2,24 +2,24 @@ import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
 
-const token = randomUUID()
+const engineToken = randomUUID()
 
 export function startRagEngine() {
-  const root = resolve(import.meta.dirname, '../../..')
-  const python = process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
-  const ai = spawn(resolve(root, '.venv', python), ['-m', 'uvicorn', 'api:app', '--port', '8000'], {
-    cwd: resolve(root, 'Rag-Engine'), stdio: 'inherit', windowsHide: true,
-    env: { ...process.env, AI_TOKEN: token },
+  const projectRoot = resolve(import.meta.dirname, '../../..')
+  const pythonExecutable = resolve(projectRoot, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python')
+  const ragProcess = spawn(pythonExecutable, ['-m', 'uvicorn', 'api:app', '--port', '8000'], {
+    cwd: resolve(projectRoot, 'Rag-Engine'), stdio: 'inherit', windowsHide: true,
+    env: { ...process.env, AI_TOKEN: engineToken },
   })
-  ai.on('error', console.error)
-  process.on('exit', () => ai.kill())
-  return ai
+  ragProcess.on('error', console.error)
+  process.on('exit', () => ragProcess.kill())
+  return ragProcess
 }
 
 export async function requestRagEngine(baseId, path, options = {}) {
   const response = await fetch(`http://127.0.0.1:8000/${baseId}/${path}`, {
     ...options,
-    headers: { ...options.headers, Authorization: 'Bearer ' + token },
+    headers: { ...options.headers, Authorization: 'Bearer ' + engineToken },
   })
   if (response.status >= 500) throw Error('Check the FastAPI terminal for details.')
 

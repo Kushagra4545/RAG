@@ -7,7 +7,7 @@ export function Dashboard({ email }) {
   const [bases, setBases] = useState([])
   const [baseToDelete, setBaseToDelete] = useState(null)
   const [error, setError] = useState('')
-  const [name, setName] = useState('')
+  const [newBaseName, setNewBaseName] = useState('')
 
   useEffect(() => {
     requestApi('/bases').then(setBases).catch(err => setError(err.message))
@@ -16,7 +16,7 @@ export function Dashboard({ email }) {
   async function createKnowledgeBase(event) {
     event.preventDefault()
     try {
-      const base = await requestApi('/bases', 'POST', { name })
+      const base = await requestApi('/bases', 'POST', { name: newBaseName })
       location.hash = 'base/' + base.id
     } catch (err) { setError(err.message) }
   }
@@ -26,21 +26,21 @@ export function Dashboard({ email }) {
     setBaseToDelete(null)
   }
 
-  const recentBase = bases[0]
+  const mostRecentBase = bases[0]
 
   return <main className="container py-12">
     <h1>Welcome back, <span className="accent">{email.split('@')[0]}</span></h1>
     <p className="muted mt-2">Pick up where you left off or start a new course.</p>
     <DashboardStats bases={bases}/>
-    {recentBase?.latest && <a className="panel flex gap-3 items-center mb-10 p-5" href={'#base/' + recentBase.id}>
+    {mostRecentBase?.latest && <a className="panel flex gap-3 items-center mb-10 p-5" href={'#base/' + mostRecentBase.id}>
       <MessageCircle size={19}/>Resume chat
-      <span className="muted truncate">{recentBase.name}</span>
+      <span className="muted truncate">{mostRecentBase.name}</span>
       <ArrowRight className="ml-auto"/>
     </a>}
     <h2 className="font-semibold text-2xl">Your knowledge bases</h2>
     <form onSubmit={createKnowledgeBase} className="panel p-4 my-5 flex gap-3 flex-wrap">
-      <input className="flex-1 min-w-40" aria-label="Knowledge base name" placeholder="New knowledge base name (e.g. Data Structures)" maxLength={80} value={name} onChange={e => setName(e.target.value)}/>
-      <button disabled={!name.trim()} className="primary"><Plus size={18}/>Create</button>
+      <input className="flex-1 min-w-40" aria-label="Knowledge base name" placeholder="New knowledge base name (e.g. Data Structures)" maxLength={80} value={newBaseName} onChange={event => setNewBaseName(event.target.value)}/>
+      <button disabled={!newBaseName.trim()} className="primary"><Plus size={18}/>Create</button>
     </form>
     {error && <p role="alert">{error}</p>}
     {bases.map(base => <div key={base.id} className="panel flex items-center mb-3 pr-3">

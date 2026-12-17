@@ -11,8 +11,8 @@ const server = app.listen(3000, '127.0.0.1', error => {
   }
 
   // Only the Express process that owns port 3000 should launch FastAPI.
-  const ai = startRagEngine()
-  ai.once('close', () => {
+  const ragProcess = startRagEngine()
+  ragProcess.once('close', () => {
     console.error('FastAPI stopped. Check the error above and make sure port 8000 is free.')
     server.close()
     process.exitCode = 1

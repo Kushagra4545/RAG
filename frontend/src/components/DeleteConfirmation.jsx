@@ -2,16 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { requestApi } from '../services/api'
 
 export function DeleteConfirmation({ action, email, onCancel, onDeleted }) {
-  const dialog = useRef(null)
-  const [token, setToken] = useState('')
+  const dialogRef = useRef(null)
+  const [confirmationToken, setConfirmationToken] = useState('')
   const [typedEmail, setTypedEmail] = useState('')
-  const [busy, setBusy] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [error, setError] = useState('')
-  const firstStep = action.deletesAccount && !token
-  const canSubmit = !busy && (!token || typedEmail === email)
+  const needsConfirmationToken = action.deletesAccount && !confirmationToken
+  const canSubmit = !isSubmitting && (!confirmationToken || typedEmail === email)
 
   useEffect(() => {
-    const modal = dialog.current
+    const modal = dialogRef.current
     modal.showModal()
     return () => modal.close()
   }, [])
@@ -19,42 +19,42 @@ export function DeleteConfirmation({ action, email, onCancel, onDeleted }) {
   async function confirmDeletion(event) {
     event.preventDefault()
     if (!canSubmit) return
-    setBusy(true)
+    setIsSubmitting(true)
     setError('')
     try {
-      if (firstStep) {
+      if (needsConfirmationToken) {
         const confirmation = await requestApi('/account/confirm-deletion', 'POST', { email })
-        setToken(confirmation.token)
+        setConfirmationToken(confirmation.token)
         return
       }
-      await requestApi(action.path, 'DELETE', { email, token })
+      await requestApi(action.path, 'DELETE', { email, token: confirmationToken })
       onDeleted()
     } catch (err) {
-      setToken('')
+      setConfirmationToken('')
       setTypedEmail('')
       setError(err.message)
     } finally {
-      setBusy(false)
+      setIsSubmitting(false)
     }
   }
 
-  return <dialog ref={dialog} className="panel delete-dialog" aria-labelledby="delete-title"
-    onCancel={event => busy ? event.preventDefault() : onCancel()}>
+  return <dialog ref={dialogRef} className="panel delete-dialog" aria-labelledby="delete-title"
+    onCancel={event => isSubmitting ? event.preventDefault() : onCancel()}>
     <form onSubmit={confirmDeletion}>
-      {action.deletesAccount && <p className="muted text-sm mb-2">Step {token ? 2 : 1} of 2</p>}
+      {action.deletesAccount && <p className="muted text-sm mb-2">Step {confirmationToken ? 2 : 1} of 2</p>}
       <h2 id="delete-title" className="text-xl font-semibold">{action.title}?</h2>
       <p className="muted mt-3 leading-relaxed">{action.description}</p>
       <p className="mt-3 font-medium">This cannot be undone.</p>
-      {token && <label className="block mt-5 text-sm">
+      {confirmationToken && <label className="block mt-5 text-sm">
         Type <strong>{email}</strong> to confirm.
         <input autoFocus required autoComplete="off" spellCheck={false} className="mt-2"
-          disabled={busy} value={typedEmail} onChange={event => setTypedEmail(event.target.value)}/>
+          disabled={isSubmitting} value={typedEmail} onChange={event => setTypedEmail(event.target.value)}/>
       </label>}
       {error && <p role="alert" className="mt-4">{error}</p>}
       <div className="flex flex-wrap justify-end gap-3 mt-6">
-        <button type="button" className="secondary" onClick={onCancel} disabled={busy}>Cancel</button>
+        <button type="button" className="secondary" onClick={onCancel} disabled={isSubmitting}>Cancel</button>
         <button className="danger-button confirm" disabled={!canSubmit}>
-          {busy ? 'Please wait…' : firstStep ? 'Continue' : action.title}
+          {isSubmitting ? 'Please wait…' : needsConfirmationToken ? 'Continue' : action.title}
         </button>
       </div>
     </form>

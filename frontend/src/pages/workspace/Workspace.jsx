@@ -12,43 +12,43 @@ const statusMessages = {
 }
 
 export function Workspace({ baseId }) {
-  const [tab, setTab] = useState('Chat')
+  const [activeTab, setActiveTab] = useState('Chat')
   const {
-    name, documents, turns, activeChatId, setActiveChatId,
+    baseName, documents, turns, activeChatId, setActiveChatId,
     pendingAction, error, uploadDocument, removeDocument, sendQuestion,
   } = useWorkspace(baseId)
 
   const isBusy = Boolean(pendingAction)
   const statusMessage = statusMessages[pendingAction]
-  const activeTurns = turns.filter(turn => turn.chat === activeChatId)
+  const activeChatTurns = turns.filter(turn => turn.chat === activeChatId)
 
   function openChat(chatId) {
     setActiveChatId(chatId)
-    setTab('Chat')
+    setActiveTab('Chat')
   }
 
   async function uploadAndOpenChat(file) {
-    if (await uploadDocument(file)) setTab('Chat')
+    if (await uploadDocument(file)) setActiveTab('Chat')
   }
 
   return <main className="work mx-auto px-4 sm:px-6">
     <div className="flex gap-3 items-center py-5 text-sm">
       <a className="muted flex gap-2 items-center" href="#dashboard"><ArrowLeft size={16}/> Dashboard</a>
-      / <strong className="truncate">{name}</strong>
+      / <strong className="truncate">{baseName}</strong>
     </div>
     <div className="flex lg:hidden justify-around mb-4">
       {['Documents', 'History', 'Chat'].map(label =>
-        <button key={label} className={tab === label ? 'accent' : ''} onClick={() => setTab(label)}>
+        <button key={label} className={activeTab === label ? 'accent' : ''} onClick={() => setActiveTab(label)}>
           {label}
         </button>)}
     </div>
     {error && <p role="alert">{error}</p>}
     {statusMessage && <p role="status" className="accent mb-3">{statusMessage}</p>}
     <div className="panes">
-      <DocumentsPanel tab={tab} documents={documents} isBusy={isBusy}
+      <DocumentsPanel isActive={activeTab === 'Documents'} documents={documents} isBusy={isBusy}
         uploadDocument={uploadAndOpenChat} removeDocument={removeDocument}/>
-      <ChatHistory tab={tab} turns={turns} activeChatId={activeChatId} isBusy={isBusy} openChat={openChat}/>
-      <ChatPanel key={activeChatId} tab={tab} showDocuments={() => setTab('Documents')} turns={activeTurns}
+      <ChatHistory isActive={activeTab === 'History'} turns={turns} activeChatId={activeChatId} isBusy={isBusy} openChat={openChat}/>
+      <ChatPanel key={activeChatId} isActive={activeTab === 'Chat'} showDocuments={() => setActiveTab('Documents')} turns={activeChatTurns}
         hasDocuments={documents.length > 0} isBusy={isBusy}
         isSending={pendingAction === 'ask'} sendQuestion={sendQuestion}/>
     </div>

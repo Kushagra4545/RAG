@@ -6,7 +6,7 @@ from statistics import mean
 
 from rag import rag
 
-from evaluation.retrieval_metrics import document_metrics
+from evaluation.retrieval_metrics import average_metrics, document_metrics
 
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -101,20 +101,7 @@ def evaluate_rag():
 
             key = f"@{k}"
 
-            summary[key] = {
-                "hit_rate": mean(
-                    row["metrics"][key]["hit_rate"]
-                    for row in results
-                ),
-                "mrr": mean(
-                    row["metrics"][key]["rr"]
-                    for row in results
-                ),
-                "recall": mean(
-                    row["metrics"][key]["recall"]
-                    for row in results
-                )
-            }
+            summary[key] = average_metrics([row["metrics"][key] for row in results])
 
     report = {
         "dataset": "dataset.json",

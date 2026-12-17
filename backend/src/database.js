@@ -3,10 +3,28 @@ import { resolve } from 'node:path'
 
 export const db = new DatabaseSync(process.env.APP_DB || resolve(import.meta.dirname, '../app.db'))
 db.exec(`
-  CREATE TABLE IF NOT EXISTS users(email TEXT PRIMARY KEY, salt TEXT, hash BLOB);
-  CREATE TABLE IF NOT EXISTS sessions(id TEXT PRIMARY KEY, email TEXT, expires INTEGER);
-  CREATE TABLE IF NOT EXISTS bases(id TEXT PRIMARY KEY, email TEXT, name TEXT, documents INTEGER DEFAULT 0);
-  CREATE TABLE IF NOT EXISTS turns(base TEXT, chat TEXT, question TEXT, response TEXT);
+  CREATE TABLE IF NOT EXISTS users(
+    email TEXT PRIMARY KEY, 
+    salt TEXT, 
+    hash BLOB
+  );
+  CREATE TABLE IF NOT EXISTS sessions(
+    id TEXT PRIMARY KEY, 
+    email TEXT, 
+    expires INTEGER
+  );
+  CREATE TABLE IF NOT EXISTS bases(
+    id TEXT PRIMARY KEY, 
+    email TEXT, 
+    name TEXT, 
+    documents INTEGER DEFAULT 0
+  );
+  CREATE TABLE IF NOT EXISTS turns(
+    base TEXT, 
+    chat TEXT, 
+    question TEXT, 
+    response TEXT
+  );
 `)
 
 // Existing installations already have a users table with password accounts.

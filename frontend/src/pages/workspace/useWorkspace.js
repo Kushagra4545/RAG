@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { requestApi } from '../../services/api'
 
+export const MAX_UPLOAD_MB = 25
+
 export function useWorkspace(baseId) {
   const basePath = '/bases/' + baseId
   const documentsPath = basePath + '/documents'
-  const [name, setName] = useState('')
+  const [baseName, setBaseName] = useState('')
   const [documents, setDocuments] = useState([])
   const [turns, setTurns] = useState([])
   const [activeChatId, setActiveChatId] = useState(() => crypto.randomUUID())
@@ -28,7 +30,7 @@ export function useWorkspace(baseId) {
   useEffect(() => {
     runAction('load', async () => {
       const base = await requestApi(basePath)
-      setName(base.name)
+      setBaseName(base.name)
       setTurns(base.turns)
       // Turns arrive in chronological order. Resume the most recent chat.
       if (base.turns.length) setActiveChatId(base.turns.at(-1).chat)
@@ -38,14 +40,14 @@ export function useWorkspace(baseId) {
 
   function uploadDocument(file) {
     if (!file || pendingAction) return
-    if (file.size > 25 * 1024 ** 2 || !/\.(pdf|txt)$/i.test(file.name)) {
-      setError('Choose a PDF or TXT file up to 25 MB.')
+    if (file.size > MAX_UPLOAD_MB * 1024 ** 2 || !/\.(pdf|txt)$/i.test(file.name)) {
+      setError(`Choose a PDF or TXT file up to ${MAX_UPLOAD_MB} MB.`)
       return
     }
-    const form = new FormData()
-    form.append('file', file)
+    const uploadData = new FormData()
+    uploadData.append('file', file)
     return runAction('upload', async () => {
-      setDocuments(await requestApi(documentsPath, 'POST', form))
+      setDocuments(await requestApi(documentsPath, 'POST', uploadData))
     })
   }
 
@@ -57,14 +59,14 @@ export function useWorkspace(baseId) {
 
   function sendQuestion(question) {
     return runAction('ask', async () => {
-      const request = { question, chat: activeChatId }
-      const answer = await requestApi(basePath + '/ask', 'POST', request)
-      setTurns(previous => [...previous, { ...request, ...answer }])
+      const chatTurn = { question, chat: activeChatId }
+      const answer = await requestApi(basePath + '/ask', 'POST', chatTurn)
+      setTurns(previous => [...previous, { ...chatTurn, ...answer }])
     })
   }
 
   return {
-    name, documents, turns, activeChatId, setActiveChatId,
+    baseName, documents, turns, activeChatId, setActiveChatId,
     pendingAction, error, uploadDocument, removeDocument, sendQuestion,
   }
 }
