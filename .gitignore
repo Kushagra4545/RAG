@@ -7,6 +7,8 @@ uploads/
 /Rag-Engine/evaluation/prateek/
 /Rag-Engine/evaluation/questions/
 /Rag-Engine/evaluation/results/
+/Rag-Engine/evaluation/**/*.json
+/Rag-Engine/evaluation/Testing/README.md
 
 # =====================================================
 # Python
