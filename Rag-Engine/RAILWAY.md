@@ -14,6 +14,6 @@
 | `GROQ_REWRITE_MODEL` | Optional rewrite model, defaults to the answer model |
 
 4. Deploy and check `/health`. It verifies required variables are present. It does not validate credentials or call external services.
-5. From a backend in the same Railway environment, use `http://rag-engine.railway.internal:8000` if you set port 8000. Workspace routes require `Authorization: Bearer <AI_TOKEN>`. The local Express launcher currently starts its own Python process and generates its own token. Configure the backend to use the private URL and shared token before deploying it separately.
+5. Follow the [Express deployment guide](../backend/RAILWAY.md) to configure the private service URL and shared token. Workspace routes require `Authorization: Bearer <AI_TOKEN>`.
 
 The Docker build needs access to PyTorch, PyPI and Hugging Face. One Uvicorn worker shares the cached models. Rebuild the image to update them.

@@ -1,5 +1,7 @@
 import express from 'express'
 import { resolve } from 'node:path'
+import { production, ragEngineUrl } from './config.js'
+import { db } from './database.js'
 import { authRoutes } from './routes/auth.js'
 import { accountRoutes, trackWorkspaceRequests } from './routes/account.js'
 import { loadSession, requireSession } from './middleware/session.js'
@@ -7,6 +9,14 @@ import { knowledgeBaseRoutes } from './routes/knowledgeBases.js'
 import { getBenchmark } from './routes/benchmark.js'
 
 export const app = express()
+app.get('/health', async (req, res) => {
+  await db.query('SELECT 1')
+  if (ragEngineUrl) {
+    const response = await fetch(ragEngineUrl + '/health', { signal: AbortSignal.timeout(10000) })
+    if (!response.ok) return res.status(503).json({ status: 'unavailable' })
+  }
+  res.json({ status: 'ok' })
+})
 app.use('/api', express.json(), loadSession, authRoutes, requireSession)
 app.use('/api/account', accountRoutes)
 app.use('/api/bases', trackWorkspaceRequests, knowledgeBaseRoutes)
@@ -19,4 +29,4 @@ app.use(function handleRequestError(error, req, res, next) {
   console.error(error.message)
   res.status(503).json({ error: 'Request failed. Check FastAPI and PostgreSQL, then retry.' })
 })
-app.use(express.static(resolve(import.meta.dirname, '../../frontend/dist')))
+if (!production) app.use(express.static(resolve(import.meta.dirname, '../../frontend/dist')))

@@ -1,0 +1,61 @@
+{
+  "answerable_questions": 80,
+  "summary": {
+    "@1": {
+      "document": {
+        "hit_rate": 0.9125,
+        "precision": 0.9125,
+        "recall": 0.85625,
+        "mrr": 0.9125
+      },
+      "page": {
+        "hit_rate": 0.525,
+        "precision": 0.525,
+        "recall": 0.4625,
+        "mrr": 0.525
+      }
+    },
+    "@3": {
+      "document": {
+        "hit_rate": 0.9875,
+        "precision": 0.3708333333333333,
+        "recall": 0.9875,
+        "mrr": 0.94375
+      },
+      "page": {
+        "hit_rate": 0.775,
+        "precision": 0.37916666666666665,
+        "recall": 0.71875,
+        "mrr": 0.6333333333333333
+      }
+    },
+    "@5": {
+      "document": {
+        "hit_rate": 1,
+        "precision": 0.225,
+        "recall": 1,
+        "mrr": 0.94625
+      },
+      "page": {
+        "hit_rate": 0.9125,
+        "precision": 0.31,
+        "recall": 0.85625,
+        "mrr": 0.6670833333333334
+      }
+    },
+    "@10": {
+      "document": {
+        "hit_rate": 1,
+        "precision": 0.1125,
+        "recall": 1,
+        "mrr": 0.94625
+      },
+      "page": {
+        "hit_rate": 0.95,
+        "precision": 0.19625,
+        "recall": 0.90625,
+        "mrr": 0.6722023809523809
+      }
+    }
+  }
+}

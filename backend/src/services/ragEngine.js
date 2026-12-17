@@ -1,8 +1,10 @@
 import { spawn } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
 import { resolve } from 'node:path'
+import { ragEngineUrl } from '../config.js'
 
-const engineToken = randomUUID()
+const engineUrl = ragEngineUrl || 'http://127.0.0.1:8000'
+const engineToken = ragEngineUrl ? process.env.AI_TOKEN : randomUUID()
 
 export function startRagEngine() {
   const projectRoot = resolve(import.meta.dirname, '../../..')
@@ -17,8 +19,9 @@ export function startRagEngine() {
 }
 
 export async function requestRagEngine(baseId, path, options = {}) {
-  const response = await fetch(`http://127.0.0.1:8000/${baseId}/${path}`, {
+  const response = await fetch(`${engineUrl}/${baseId}/${path}`, {
     ...options,
+    redirect: 'error',
     headers: { ...options.headers, Authorization: 'Bearer ' + engineToken },
   })
   if (response.status >= 500) throw Error('Check the FastAPI terminal for details.')

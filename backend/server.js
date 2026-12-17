@@ -1,21 +1,25 @@
 import { app } from './src/app.js'
+import { production, ragEngineUrl } from './src/config.js'
 import { startRagEngine } from './src/services/ragEngine.js'
 
-const server = app.listen(3000, '127.0.0.1', error => {
+const port = Number(process.env.PORT || 3000)
+const host = production ? '0.0.0.0' : '127.0.0.1'
+const server = app.listen(port, host, error => {
   if (error) {
     console.error(error.code === 'EADDRINUSE'
-      ? 'Port 3000 is in use. Stop the existing server before running npm start again.'
+      ? `Port ${port} is in use. Stop the existing server before running npm start again.`
       : error.message)
     process.exitCode = 1
     return
   }
 
-  // Only the Express process that owns port 3000 should launch FastAPI.
+  console.log(`Listening on http://${host}:${server.address().port}`)
+  if (ragEngineUrl) return
+
   const ragProcess = startRagEngine()
   ragProcess.once('close', () => {
     console.error('FastAPI stopped. Check the error above and make sure port 8000 is free.')
     server.close()
     process.exitCode = 1
   })
-  console.log('http://127.0.0.1:3000')
 })

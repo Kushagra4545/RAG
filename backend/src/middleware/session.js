@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import { db } from '../database.js'
+import { production } from '../config.js'
 
 const sessionDurationMs = 7 * 24 * 60 * 60 * 1000
 
@@ -14,7 +15,7 @@ export async function loadSession(req, res, next) {
 export async function createSession(res, email) {
   const sessionId = randomUUID()
   await db.query('INSERT INTO sessions (id,email,expires) VALUES ($1,$2,$3)', [sessionId, email, Date.now() + sessionDurationMs])
-  res.cookie('sid', sessionId, { httpOnly: true, sameSite: 'strict', maxAge: sessionDurationMs })
+  res.cookie('sid', sessionId, { httpOnly: true, secure: production, sameSite: 'strict', maxAge: sessionDurationMs })
 }
 
 export async function signOut(req, res) {

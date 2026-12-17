@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { production } from '../config.js'
+import snapshot from './benchmarkSummary.json' with { type: 'json' }
 
 // Previous StudyRAG V2 run with the MiniLM-L6 reranker.
 const before = {
@@ -18,7 +20,7 @@ const before = {
 export function getBenchmark(req, res) {
   const path = resolve(import.meta.dirname, '../../../Rag-Engine/evaluation/results/dataset_final_report.json')
   try {
-    const { answerable_questions, summary } = JSON.parse(readFileSync(path))
+    const { answerable_questions, summary } = production ? snapshot : JSON.parse(readFileSync(path))
     for (const [level, rows] of Object.entries(before)) {
       for (const [rank, scores] of Object.entries(rows)) {
         if (Object.keys(scores).some(key => !Number.isFinite(summary?.[rank]?.[level]?.[key]))) {

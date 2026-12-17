@@ -1,15 +1,13 @@
-import { existsSync } from 'node:fs'
-import { resolve } from 'node:path'
+import './config.js'
 import pg from 'pg'
-
-const envFile = resolve(import.meta.dirname, '../../.env')
-if (existsSync(envFile)) process.loadEnvFile(envFile)
-if (!process.env.DATABASE_URL) throw Error('DATABASE_URL is required')
 
 export const db = new pg.Pool({
   connectionString: process.env.DATABASE_URL,
   enableChannelBinding: true,
+  connectionTimeoutMillis: 10000,
 })
+
+db.on('error', error => console.error('Idle database connection failed', error.code))
 
 await db.query(`
   CREATE TABLE IF NOT EXISTS users (

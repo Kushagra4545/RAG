@@ -1,10 +1,11 @@
 import * as oidc from 'openid-client'
 import { createSession } from '../middleware/session.js'
 import { db } from '../database.js'
+import { frontendUrl, production } from '../config.js'
 
 const clientId = process.env.GOOGLE_CLIENT_ID
 const clientSecret = process.env.GOOGLE_CLIENT_SECRET
-export const googleEnabled = Boolean(clientId && clientSecret)
+export const googleEnabled = Boolean(clientId && clientSecret && (!production || frontendUrl))
 
 const pendingLogins = new Map()
 const loginLifetimeMs = 10 * 60 * 1000
@@ -21,15 +22,15 @@ async function getGoogleClient() {
 }
 
 export async function startGoogleLogin(req, res) {
-  // Only allow the local Express and Vite origins as callback destinations.
+  // The frontend proxies /api to Railway, so the production callback uses its public origin.
   const host = req.get('host')
-  if (!googleEnabled || !/^(localhost|127\.0\.0\.1):(3000|5173)$/.test(host)) {
+  if (!googleEnabled || (!production && !/^(localhost|127\.0\.0\.1):(3000|5173)$/.test(host))) {
     return res.redirect('/#login/google-unavailable')
   }
 
   try {
     const client = await getGoogleClient()
-    const redirectUri = 'http://' + host + callbackPath
+    const redirectUri = (production ? frontendUrl : 'http://' + host) + callbackPath
     const state = oidc.randomState()
     const nonce = oidc.randomNonce()
     const verifier = oidc.randomPKCECodeVerifier()
@@ -47,7 +48,7 @@ export async function startGoogleLogin(req, res) {
     pendingLogins.set(loginId, { state, nonce, verifier, redirectUri })
     setTimeout(() => pendingLogins.delete(loginId), loginLifetimeMs).unref()
     res.cookie('google_login', loginId, {
-      httpOnly: true, sameSite: 'lax', path: callbackPath, maxAge: loginLifetimeMs,
+      httpOnly: true, secure: production, sameSite: 'lax', path: callbackPath, maxAge: loginLifetimeMs,
     })
     res.redirect(url.href)
   } catch {
@@ -78,7 +79,7 @@ async function verifyGoogleCallback(req, res) {
   }
 
   const callback = new URL(login.redirectUri)
-  if (callback.host !== req.get('host')) throw Error('Unexpected callback host')
+  if (!production && callback.host !== req.get('host')) throw Error('Unexpected callback host')
   callback.search = new URL(req.originalUrl, callback.origin).search
   const tokens = await oidc.authorizationCodeGrant(await getGoogleClient(), callback, {
     expectedState: login.state,
