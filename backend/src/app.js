@@ -10,12 +10,22 @@ import { getBenchmark } from './routes/benchmark.js'
 
 export const app = express()
 app.get('/health', async (req, res) => {
-  await db.query('SELECT 1')
-  if (ragEngineUrl) {
-    const response = await fetch(ragEngineUrl + '/health', { signal: AbortSignal.timeout(10000) })
-    if (!response.ok) return res.status(503).json({ status: 'unavailable' })
+  let dependency = 'PostgreSQL'
+  try {
+    await db.query('SELECT 1')
+    if (ragEngineUrl) {
+      dependency = 'RAG /health'
+      const response = await fetch(ragEngineUrl + '/health', { signal: AbortSignal.timeout(10000) })
+      if (!response.ok) {
+        console.error('Health check failed: RAG /health returned HTTP', response.status)
+        return res.status(503).json({ status: 'unavailable' })
+      }
+    }
+    res.json({ status: 'ok' })
+  } catch (error) {
+    console.error('Health check failed:', dependency, error.cause?.code || error.code || error.name)
+    res.status(503).json({ status: 'unavailable' })
   }
-  res.json({ status: 'ok' })
 })
 app.use('/api', express.json(), loadSession, authRoutes, requireSession)
 app.use('/api/account', accountRoutes)
